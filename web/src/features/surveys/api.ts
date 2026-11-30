@@ -1,5 +1,5 @@
 import { api } from '@/api/client'
-import type { Question, Survey, SurveyListItem, SurveyStatus, Version } from './types'
+import type { Question, Survey, SurveyListItem, SurveyStatus, Version, VersionDiff } from './types'
 
 export const surveysApi = {
   list: () => api<SurveyListItem[]>('/surveys'),
@@ -19,4 +19,5 @@ export const surveysApi = {
     api<Version>(`/versions/${versionId}/questions`, { method: 'PUT', body: { questions } }),
   publish: (versionId: number, version_name: string) =>
     api<Version>(`/versions/${versionId}/publish`, { method: 'POST', body: { version_name } }),
+  diff: (versionId: number) => api<VersionDiff>(`/versions/${versionId}/diff`),
 }

@@ -13,6 +13,7 @@ import {
   conditionalCount,
   newQuestion,
   removeQuestion,
+  shortVersionName,
   toPayload,
   validateQuestions,
 } from './builder'
@@ -90,6 +91,25 @@ function Builder({
   const draft = survey.versions.find((v) => v.status === 'draft')
   const conditional = conditionalCount(questions)
 
+  // X6: hints + diff vs the latest published version. Hidden on error / nothing published.
+  const diffQ = useQuery({
+    queryKey: ['version-diff', version.id],
+    queryFn: () => surveysApi.diff(version.id),
+    enabled: !readOnly,
+    retry: false,
+  })
+  const diff = diffQ.data?.base_version ? diffQ.data : null
+  const baseName = shortVersionName(diff?.base_version?.version_name)
+  const hintFor = (id: number) => {
+    const h = diff?.hints.find((x) => x.question_id === id)
+    return h ? `Asked to ~${Math.round(h.asked_pct)}% in ${baseName}` : undefined
+  }
+  const tagFor = (id: number) => {
+    const c = diff?.changes.find((x) => x.question_id === id)
+    if (!c || c.change === 'removed') return undefined
+    return c.change === 'added' ? 'New' : `Edited in v${version.version_number}`
+  }
+
   const edit = (next: Question[]) => {
     setQuestions(cleanRules(next))
     setSaved(false)
@@ -118,6 +138,8 @@ function Builder({
     const res = await surveysApi.saveQuestions(version.id, toPayload(questions))
     setQuestions(res.questions)
     setSaved(true)
+    // Refresh insights in the background; don't hold up save/publish for them.
+    void qc.invalidateQueries({ queryKey: ['version-diff', version.id] })
     await qc.invalidateQueries({ queryKey: ['surveys'] })
     return true
   }
@@ -265,6 +287,8 @@ function Builder({
               questions={questions}
               readOnly={readOnly}
               selected={selected === i}
+              hint={hintFor(q.id)}
+              tag={tagFor(q.id)}
               onSelect={() => setSelected(i)}
               onChange={(nq) => edit(questions.map((x) => (x.id === q.id ? nq : x)))}
               onRemove={() => {
@@ -304,6 +328,7 @@ function Builder({
         questionCount={questions.length}
         conditionalCount={conditional}
         onPublish={publish}
+        diff={diff}
       />
       <VersionHistory
         open={historyOpen}
