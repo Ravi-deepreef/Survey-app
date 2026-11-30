@@ -20,6 +20,7 @@ import { answerLabel, selectedIds } from '../logic/visibility';
 import type { Question } from '../survey/store';
 import { fonts, fontSizes, radius, spacing, type Colors, useColors } from '../theme';
 import { useUi } from './ui';
+import { File } from 'expo-file-system';
 
 const RECORD_LIMIT_MS = 8000; // spec §8.1: tap-to-stop or ~8 s timeout
 const ADVANCE_AFTER_MS = 1200; // spec §8.3: auto-advance after ~1 s
@@ -122,8 +123,12 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
     }
     dispatch({ type: 'RECORDING_DONE' });
     const form = new FormData();
-    // React Native's FormData takes {uri, name, type} for files.
-    form.append('audio', { uri: recorder.uri, name: 'answer.m4a', type: 'audio/m4a' } as unknown as Blob);
+    // Expo's fetch only accepts string / Blob / objects with bytes() as FormData parts.
+    // The old React Native {uri, name, type} object throws "Unsupported FormDataPart
+    // implementation" on the device, so wrap the recording in an expo-file-system File.
+    // (two-arg append: the File carries its own name and type; Node's FormData in tests
+    // rejects a filename argument for non-Blob values.)
+    form.append('audio', new File(recorder.uri ?? '') as unknown as Blob);
     form.append('question_id', String(q.id));
     try {
       const result = await api<InterpretResult>('/ai/interpret', { method: 'POST', body: form });

@@ -25,9 +25,28 @@ jest.mock('expo-audio', () => {
   };
 });
 
+// expo/fetch only accepts string / Blob / objects with bytes() in FormData. The real
+// expo-file-system File implements bytes(); a plain {uri,name,type} object throws
+// "Unsupported FormDataPart implementation" on the device.
+jest.mock('expo-file-system', () => ({
+  File: class MockFile {
+    uri: string;
+    constructor(mockUri: string) {
+      this.uri = mockUri;
+    }
+    name = 'answer.m4a';
+    type = 'audio/mp4';
+    async bytes() {
+      return new Uint8Array([1, 2, 3]);
+    }
+  },
+}));
+
 process.env.EXPO_PUBLIC_API_URL = 'http://api.test/api';
 const fetchMock = jest.fn();
 globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+const appendSpy = jest.spyOn(FormData.prototype, 'append');
 
 type Call = { method: string; path: string; body: unknown };
 let calls: Call[] = [];
@@ -124,6 +143,11 @@ describe('AI mode (M4)', () => {
 
     expect(await screen.findByText('Got it: No')).toBeOnTheScreen();
     expect(calls.find((c) => c.path === '/ai/interpret')?.body).toBeInstanceOf(FormData);
+    const appended = appendSpy.mock.calls.find(([name]) => name === 'audio');
+    const { File } = jest.requireMock('expo-file-system');
+    expect(appended?.[1]).toBeInstanceOf(File);
+    expect((appended?.[1] as unknown as { uri: string }).uri).toBe('file:///answer.m4a');
+    expect(typeof (appended?.[1] as unknown as { bytes: unknown }).bytes).toBe('function');
     expect(lastPut()).toMatchObject({
       path: '/responses/249/answers/1',
       body: { value: { option_id: 'q1_no' }, source: 'ai', transcript: 'nahi', confidence: 0.94, attempts: 1 },
