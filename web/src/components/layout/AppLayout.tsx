@@ -10,7 +10,9 @@ import {
   Settings,
   Users,
 } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
+import { CommandPalette } from '@/components/CommandPalette'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   DropdownMenu,
@@ -69,6 +71,19 @@ export function AppLayout() {
   const { user, logout } = useAuth()
   const { pathname } = useLocation()
   const pageTitle = PAGE_TITLES[pathname.split('/')[1]] ?? ''
+  const [paletteOpen, setPaletteOpen] = useState(false)
+
+  // ⌘K / Ctrl+K toggles the command palette from anywhere in the app.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault()
+        setPaletteOpen((o) => !o)
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
 
   return (
     <div className="flex min-h-svh bg-background">
@@ -130,12 +145,17 @@ export function AppLayout() {
           </p>
 
           <div className="ml-auto flex items-center gap-3">
-            {/* ⌘K palette comes in X4; this is the visual trigger only. */}
-            <div className="hidden h-11 w-80 items-center gap-2 rounded-xl border bg-background px-3 text-muted-foreground md:flex">
+            <button
+              type="button"
+              aria-label="Search"
+              onClick={() => setPaletteOpen(true)}
+              className="hidden h-11 w-80 items-center gap-2 rounded-xl border bg-background px-3 text-left text-muted-foreground hover:bg-muted md:flex"
+            >
               <Search className="size-4" aria-hidden />
               <span className="flex-1 text-sm">Search...</span>
               <kbd className="rounded-md border bg-card px-1.5 text-xs">⌘K</kbd>
-            </div>
+            </button>
+            <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
             <button
               type="button"
               aria-label="Notifications"
