@@ -1,31 +1,138 @@
-import { Redirect } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Redirect, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { api, ApiError } from '../src/api/client';
 import { useAuth } from '../src/auth/AuthProvider';
+import { setCurrentSurvey, type LoadedSurvey } from '../src/survey/store';
 import { colors, fonts, fontSizes, radius, sizes, spacing } from '../src/theme';
 
-// Placeholder home screen; M2 replaces it with the survey list.
-export default function HomeScreen() {
+type SurveyListItem = {
+  id: number;
+  code: string;
+  title: string;
+  version_id: number;
+  version_name: string;
+  question_count: number;
+};
+
+// M02: enter a survey code or pick an assigned active survey.
+export default function SelectSurveyScreen() {
   const { status, user, logout } = useAuth();
+  const router = useRouter();
+  const [surveys, setSurveys] = useState<SurveyListItem[]>([]);
+  const [code, setCode] = useState('');
+  const [selected, setSelected] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (status !== 'signed-in') return;
+    api<SurveyListItem[]>('/mobile/surveys')
+      .then(setSurveys)
+      .catch(() => setSurveys([]));
+  }, [status]);
 
   if (status === 'loading') return null;
   if (status === 'signed-out') return <Redirect href="/login" />;
 
+  async function open(surveyCode: string) {
+    const c = surveyCode.trim().toUpperCase();
+    if (!c) return setError('Enter a survey code');
+    setError(null);
+    setBusy(true);
+    try {
+      setCurrentSurvey(await api<LoadedSurvey>(`/mobile/surveys/by-code/${encodeURIComponent(c)}`));
+      router.push('/respondent');
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) {
+        setError('Survey code not found. Check the code and try again.');
+      } else {
+        setError(e instanceof Error ? e.message : 'Could not load the survey');
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.content}>
-        <Text accessibilityRole="header" style={styles.title}>
-          Hi, {user.name}
-        </Text>
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        onPress={logout}
-        style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-      >
-        <Text style={styles.buttonText}>Sign out</Text>
-      </Pressable>
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <View style={styles.headerRow}>
+          <View>
+            <Text accessibilityRole="header" style={styles.title}>
+              Hi, {user.name}
+            </Text>
+            <Text style={styles.subtitle}>Choose a survey to start</Text>
+          </View>
+          <Pressable accessibilityRole="button" onPress={logout}>
+            <Text style={styles.link}>Sign out</Text>
+          </Pressable>
+        </View>
+
+        <Text style={styles.label}>Enter survey code</Text>
+        <TextInput
+          accessibilityLabel="Survey code"
+          autoCapitalize="characters"
+          autoCorrect={false}
+          placeholder="SRV-XXXX"
+          placeholderTextColor={colors.placeholder}
+          style={styles.input}
+          value={code}
+          onChangeText={setCode}
+        />
+        {error && (
+          <Text accessibilityRole="alert" style={styles.error}>
+            {error}
+          </Text>
+        )}
+        <Pressable
+          accessibilityRole="button"
+          disabled={busy}
+          onPress={() => open(code)}
+          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+        >
+          <Text style={styles.buttonText}>Continue →</Text>
+        </Pressable>
+
+        <Text style={styles.or}>or</Text>
+
+        <View style={styles.listHeader}>
+          <Text style={styles.sectionTitle}>Active surveys</Text>
+          <Text style={styles.muted}>{surveys.length} available</Text>
+        </View>
+        {surveys.map((s) => {
+          const isSelected = s.code === selected;
+          return (
+            <Pressable
+              key={s.id}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: isSelected }}
+              onPress={() => setSelected(s.code)}
+              style={[styles.card, isSelected && styles.cardSelected]}
+            >
+              <Text style={styles.cardTitle}>{s.title}</Text>
+              <View style={styles.chips}>
+                <Text style={styles.chip}>{s.code}</Text>
+                <Text style={styles.chip}>{s.version_name}</Text>
+              </View>
+              <Text style={styles.muted}>{s.question_count} questions</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      {selected && (
+        <Pressable
+          accessibilityRole="button"
+          disabled={busy}
+          onPress={() => open(selected)}
+          style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+        >
+          <Text style={styles.buttonText}>Start with {selected} →</Text>
+        </Pressable>
+      )}
     </SafeAreaView>
   );
 }
@@ -35,17 +142,76 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
     paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.xxl,
+    paddingBottom: spacing.xl,
   },
-  content: { flex: 1, justifyContent: 'center' },
+  scroll: { paddingBottom: spacing.xxl },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginTop: spacing.xxl,
+    marginBottom: spacing.xxl,
+  },
   title: { fontFamily: fonts.bold, fontSize: fontSizes.title, color: colors.text },
+  subtitle: { fontFamily: fonts.regular, fontSize: fontSizes.base, color: colors.muted },
+  label: {
+    fontFamily: fonts.medium,
+    fontSize: fontSizes.md,
+    color: colors.textSecondary,
+    marginBottom: spacing.sm,
+  },
+  input: {
+    height: sizes.inputHeight,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.lg,
+    fontFamily: fonts.semibold,
+    fontSize: fontSizes.lg,
+    color: colors.text,
+  },
+  error: {
+    fontFamily: fonts.medium,
+    fontSize: fontSizes.md,
+    color: colors.danger,
+    marginTop: spacing.sm,
+  },
   button: {
     height: sizes.buttonHeight,
     borderRadius: radius.button,
     backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: spacing.lg,
   },
   buttonPressed: { backgroundColor: colors.primaryHover },
   buttonText: { fontFamily: fonts.semibold, fontSize: fontSizes.lg, color: colors.onPrimary },
+  or: { textAlign: 'center', color: colors.muted, marginVertical: spacing.xl },
+  listHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.md },
+  sectionTitle: { fontFamily: fonts.semibold, fontSize: fontSizes.base, color: colors.textSecondary },
+  muted: { fontFamily: fonts.regular, fontSize: fontSizes.md, color: colors.muted },
+  link: { fontFamily: fonts.medium, fontSize: fontSizes.md, color: colors.primary },
+  card: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.card,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+    gap: spacing.sm,
+  },
+  cardSelected: { borderColor: colors.primary, borderWidth: 2, backgroundColor: colors.primaryTint },
+  cardTitle: { fontFamily: fonts.semibold, fontSize: fontSizes.lg, color: colors.text },
+  chips: { flexDirection: 'row', gap: spacing.sm },
+  chip: {
+    fontFamily: fonts.medium,
+    fontSize: fontSizes.sm,
+    color: colors.textTertiary,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xxs,
+  },
 });
