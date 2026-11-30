@@ -16,7 +16,7 @@ const schema = z.object({
 type Form = z.infer<typeof schema>;
 
 export default function LoginScreen() {
-  const { status, login } = useAuth();
+  const { status, user, login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const {
@@ -25,7 +25,9 @@ export default function LoginScreen() {
     formState: { errors, isSubmitting },
   } = useForm<Form>({ resolver: zodResolver(schema), defaultValues: { username: '', password: '' } });
 
-  if (status === 'signed-in') return <Redirect href="/" />;
+  if (status === 'signed-in') {
+    return <Redirect href={user.must_change_password ? '/change-password' : '/'} />;
+  }
 
   const onSubmit = handleSubmit(async ({ username, password }) => {
     setError(null);

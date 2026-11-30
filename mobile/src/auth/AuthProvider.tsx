@@ -19,6 +19,7 @@ type AuthState =
 type AuthContextValue = AuthState & {
   login: (username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  changePassword: (oldPassword: string, newPassword: string) => Promise<void>;
 };
 
 const SIGNED_OUT: AuthState = { status: 'signed-out', user: null };
@@ -55,13 +56,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState({ status: 'signed-in', user: res.user });
   }
 
+  async function changePassword(oldPassword: string, newPassword: string) {
+    const user = await api<User>('/auth/change-password', {
+      method: 'POST',
+      body: { old_password: oldPassword, new_password: newPassword },
+    });
+    setState({ status: 'signed-in', user });
+  }
+
   async function logout() {
     await clearToken();
     setState(SIGNED_OUT);
   }
 
   return (
-    <AuthContext.Provider value={{ ...state, login, logout }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ ...state, login, logout, changePassword }}>{children}</AuthContext.Provider>
   );
 }
 
