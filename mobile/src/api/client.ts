@@ -31,14 +31,16 @@ export async function api<T>(
   path: string,
   { method = 'GET', body }: { method?: string; body?: unknown } = {},
 ): Promise<T> {
+  // FormData (multipart upload, e.g. /ai/interpret) goes as-is; fetch sets the boundary header.
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   const token = await getToken();
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const headers: Record<string, string> = isForm ? {} : { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const res = await fetch(`${process.env.EXPO_PUBLIC_API_URL}${path}`, {
     method,
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
   });
   const data = await res.json().catch(() => null);
 

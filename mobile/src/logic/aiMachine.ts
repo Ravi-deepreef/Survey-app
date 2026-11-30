@@ -38,6 +38,8 @@ export type AiStatus =
 
 export type AiState = {
   questionId: number;
+  /** Accept at confidence >= threshold (default 0.7; GET /mobile/config can change it). */
+  threshold: number;
   status: AiStatus;
   /** Completed attempts (interpreted recordings or errors). The one in progress is attempts + 1. */
   attempts: number;
@@ -61,8 +63,9 @@ export type AiEvent =
   | { type: 'SKIP_QUESTION' }
   | { type: 'SWITCH_TO_MANUAL' };
 
-export const initialAiState = (questionId: number): AiState => ({
+export const initialAiState = (questionId: number, threshold = CONFIDENCE_THRESHOLD): AiState => ({
   questionId,
+  threshold,
   status: 'speaking',
   attempts: 0,
   transcripts: [],
@@ -98,7 +101,7 @@ export function aiReducer(state: AiState, event: AiEvent): AiState {
       const { transcript, value, confidence } = event.result;
       const heard: Heard = { transcript, value, confidence };
       const seen = { last: heard, transcripts: [...state.transcripts, transcript], error: null };
-      if (value !== null && confidence >= CONFIDENCE_THRESHOLD) {
+      if (value !== null && confidence >= state.threshold) {
         const attempts = state.attempts + 1;
         return {
           ...state,
@@ -127,8 +130,8 @@ export function aiReducer(state: AiState, event: AiEvent): AiState {
       };
     }
     case 'UNDO':
-      return status === 'captured' ? initialAiState(state.questionId) : state;
+      return status === 'captured' ? initialAiState(state.questionId, state.threshold) : state;
     case 'ASK_AGAIN':
-      return status === 'confirm' ? initialAiState(state.questionId) : state;
+      return status === 'confirm' ? initialAiState(state.questionId, state.threshold) : state;
   }
 }

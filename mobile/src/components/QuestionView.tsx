@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { conditionText, selectedIds } from '../logic/visibility';
@@ -16,6 +17,10 @@ type Props = {
   onNext: () => void;
   onPrev: () => void;
   onOpenDrawer: () => void;
+  aiOn: boolean;
+  onToggleAi: () => void;
+  /** AI mode UI (M07–M11); replaces the options and footer when set. */
+  aiSlot?: ReactNode;
 };
 
 /** M04 (multi) / M05 (single): exactly one question on screen. */
@@ -30,6 +35,9 @@ export function QuestionView({
   onNext,
   onPrev,
   onOpenDrawer,
+  aiOn,
+  onToggleAi,
+  aiSlot,
 }: Props) {
   const multi = q.type === 'multi_choice';
   const chosen = selectedIds(value);
@@ -56,8 +64,20 @@ export function QuestionView({
             <View style={[styles.fill, { width: `${((index + 1) / total) * 100}%` }]} />
           </View>
         </View>
-        <View style={{ width: 24 }} />
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityLabel="AI mode"
+          accessibilityState={{ checked: aiOn }}
+          onPress={onToggleAi}
+          style={[styles.aiToggle, aiOn && styles.aiToggleOn]}
+        >
+          <Text style={[styles.aiText, aiOn && { color: colors.onPrimary }]}>AI</Text>
+          <View style={[styles.knob, aiOn && styles.knobOn]} />
+        </Pressable>
       </View>
+
+      {aiSlot ?? (
+      <>
 
       <ScrollView contentContainerStyle={{ padding: spacing.xl }}>
         <View style={ui.card}>
@@ -120,6 +140,8 @@ export function QuestionView({
           <Text style={ui.primaryText}>Next ›</Text>
         </Pressable>
       </View>
+      </>
+      )}
     </View>
   );
 }
@@ -160,6 +182,21 @@ const styles = StyleSheet.create({
   tick: { color: colors.onPrimary, fontSize: 12, fontFamily: fonts.bold },
   optionText: { flex: 1, fontFamily: fonts.medium, fontSize: fontSizes.lg, color: colors.text },
   count: { fontFamily: fonts.medium, fontSize: fontSizes.base, color: colors.primaryText, textAlign: 'center', marginTop: spacing.lg },
+  aiToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  aiToggleOn: { backgroundColor: colors.ai, borderColor: colors.ai },
+  aiText: { fontFamily: fonts.semibold, fontSize: fontSizes.md, color: colors.text },
+  knob: { width: 18, height: 18, borderRadius: 9, backgroundColor: colors.borderStrong },
+  knobOn: { backgroundColor: colors.onPrimary },
   footer: {
     flexDirection: 'row',
     gap: spacing.md,

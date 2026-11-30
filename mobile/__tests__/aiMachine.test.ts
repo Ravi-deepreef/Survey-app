@@ -153,3 +153,24 @@ describe('aiMachine', () => {
     expect(aiReducer(manual, { type: 'SPEECH_DONE' })).toBe(manual);
   });
 });
+
+describe('configurable threshold (X5-Mobile)', () => {
+  it('uses the threshold from /mobile/config', () => {
+    const { aiReducer: reduce, initialAiState: init } = jest.requireActual('../src/logic/aiMachine');
+    let s = init(1, 0.9);
+    s = reduce(s, { type: 'SKIP_READING' });
+    s = reduce(s, { type: 'RECORDING_DONE' });
+    s = reduce(s, {
+      type: 'RESULT',
+      result: { transcript: 'haan', value: { option_id: 'y' }, confidence: 0.8, needs_clarification: false, reason: '' },
+    });
+    expect(s.status).toBe('reask');
+    // and it survives a reset
+    expect(reduce({ ...s, status: 'confirm' }, { type: 'ASK_AGAIN' }).threshold).toBe(0.9);
+  });
+
+  it('defaults to 0.7', () => {
+    const { initialAiState: init } = jest.requireActual('../src/logic/aiMachine');
+    expect(init(1).threshold).toBe(0.7);
+  });
+});
