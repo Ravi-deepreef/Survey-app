@@ -1,0 +1,103 @@
+"""Shared pytest fixtures.
+
+Every test gets its own temp SQLite file. The app's ``get_db`` dependency is
+overridden to use it, so nothing ever touches ``survey.db``. Gemini is never
+called for real: inject ``fake_gemini`` instead.
+"""
+
+import os
+import tempfile
+
+# Must run before any ``app`` import so module-level settings/engine pick it up.
+_SESSION_TMP = tempfile.mkdtemp(prefix="survey-tests-")
+os.environ["DATABASE_URL"] = f"sqlite:///{_SESSION_TMP}/bootstrap.db"
+os.environ["JWT_SECRET"] = "test-secret"
+os.environ["GEMINI_API_KEY"] = ""
+os.environ["CORS_ORIGINS"] = "http://localhost:5173"
+
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy.orm import sessionmaker  # noqa: E402
+
+from app.config import Settings, get_settings  # noqa: E402
+from app.db import get_db, init_db, make_engine  # noqa: E402
+from app.main import app  # noqa: E402
+
+
+@pytest.fixture
+def settings():
+    """Test settings. Override fields with ``settings.model_copy(update=...)``."""
+    return Settings(_env_file=None)
+
+
+@pytest.fixture
+def engine(tmp_path):
+    eng = make_engine(f"sqlite:///{tmp_path / 'test.db'}")
+    init_db(eng)
+    yield eng
+    eng.dispose()
+
+
+@pytest.fixture
+def session_factory(engine):
+    return sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+
+@pytest.fixture
+def db(session_factory):
+    session = session_factory()
+    try:
+        yield session
+    finally:
+        session.close()
+
+
+@pytest.fixture
+def client(session_factory, settings):
+    def _get_db():
+        session = session_factory()
+        try:
+            yield session
+        finally:
+            session.close()
+
+    app.dependency_overrides[get_db] = _get_db
+    app.dependency_overrides[get_settings] = lambda: settings
+    with TestClient(app) as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
+class FakeGemini:
+    """Stand-in for the Gemini service. Queue results, inspect ``calls``.
+
+    Later code injects it with ``app.dependency_overrides[get_gemini] = lambda: fake``.
+    """
+
+    def __init__(self):
+        self.calls: list[tuple[str, dict]] = []
+        self.interpret_results: list[dict] = []
+        self.analysis_results: list[dict] = []
+
+    def interpret(self, **kwargs):
+        self.calls.append(("interpret", kwargs))
+        if self.interpret_results:
+            return self.interpret_results.pop(0)
+        return {
+            "transcript": "",
+            "value": None,
+            "confidence": 0.0,
+            "needs_clarification": True,
+            "reason": "fake: no result queued",
+        }
+
+    def analyze(self, **kwargs):
+        self.calls.append(("analyze", kwargs))
+        if self.analysis_results:
+            return self.analysis_results.pop(0)
+        return {"key_findings": [], "patterns": [], "quality_flags": []}
+
+
+@pytest.fixture
+def fake_gemini():
+    return FakeGemini()
