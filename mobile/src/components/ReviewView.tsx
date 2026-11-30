@@ -1,6 +1,7 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { answerLabel, isVisible, skipReason, type Answers } from '../logic/visibility';
+import type { AnswerSource } from '../logic/aiMachine';
 import type { LoadedSurvey } from '../survey/store';
 import { colors, fonts, fontSizes, spacing } from '../theme';
 import { formatDuration, ui } from './ui';
@@ -10,6 +11,7 @@ type Props = {
   respondentName: string;
   startedAt: string | null;
   answers: Answers;
+  sources: Record<number, AnswerSource>;
   error: string | null;
   submitting: boolean;
   onBack: () => void;
@@ -17,8 +19,10 @@ type Props = {
   onSubmit: () => void;
 };
 
+const SOURCE_LABEL: Record<AnswerSource, string> = { manual: 'Manual', ai: '✦ AI', ai_confirmed: '✓ AI-confirmed' };
+
 /** M12: every answer, skipped questions, then Submit (locks the response). */
-export function ReviewView({ survey, respondentName, startedAt, answers, error, submitting, onBack, onEdit, onSubmit }: Props) {
+export function ReviewView({ survey, respondentName, startedAt, answers, sources, error, submitting, onBack, onEdit, onSubmit }: Props) {
   const qs = survey.questions;
   const shown = qs.filter((q) => isVisible(q, qs, answers));
   const answered = shown.filter((q) => answers[q.id]).length;
@@ -65,7 +69,7 @@ export function ReviewView({ survey, respondentName, startedAt, answers, error, 
                   ) : label ? (
                     <>
                       <Text style={styles.answer}>{label}</Text>
-                      <Text style={styles.badge}>Manual</Text>
+                      <Text style={styles.badge}>{SOURCE_LABEL[sources[q.id] ?? 'manual']}</Text>
                     </>
                   ) : (
                     <Text style={[styles.small, { color: q.required ? colors.danger : colors.muted }]}>
