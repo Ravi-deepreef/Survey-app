@@ -57,3 +57,20 @@ def test_get_gemini_uses_settings(settings):
     s = settings.model_copy(update={"gemini_api_key": "abc", "gemini_model": "gemini-x"})
     client = get_gemini(s)
     assert isinstance(client, GeminiClient) and client.model == "gemini-x"
+
+
+def test_real_sdk_client_uses_v1beta(monkeypatch):
+    """JSON mode (response_mime_type/schema) is only available on v1beta; v1 returns 400."""
+    import google.genai as genai
+
+    seen = {}
+
+    class _Client:
+        def __init__(self, **kw):
+            seen.update(kw)
+            self.models = _Models(text="{}")
+
+    monkeypatch.setattr(genai, "Client", _Client)
+    GeminiClient(api_key="k", model="m").analyze(prompt="p", schema={})
+    assert seen["api_key"] == "k"
+    assert seen["http_options"].api_version == "v1beta"

@@ -27,8 +27,13 @@ class GeminiClient:
             if not self.api_key:
                 raise GeminiError("GEMINI_API_KEY is not configured")
             from google import genai
+            from google.genai import types
 
-            self._sdk = genai.Client(api_key=self.api_key)
+            # JSON mode (response_mime_type + response_schema) is only served on v1beta;
+            # on v1 Gemini answers 400 "JSON mode is not enabled for api version v1".
+            self._sdk = genai.Client(
+                api_key=self.api_key, http_options=types.HttpOptions(api_version="v1beta")
+            )
         return self._sdk
 
     def _generate(self, contents: list, schema: dict) -> dict:
