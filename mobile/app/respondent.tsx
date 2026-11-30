@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '../src/api/client';
 import { respondentSchema, type RespondentForm } from '../src/survey/respondent';
-import { getCurrentSurvey } from '../src/survey/store';
+import { getCurrentSurvey, setCurrentResponse, type StartedResponse } from '../src/survey/store';
 import { colors, fonts, fontSizes, radius, sizes, spacing } from '../src/theme';
 
 // M03: respondent details, then POST /responses.
@@ -31,7 +31,7 @@ export default function RespondentScreen() {
   const onSubmit = handleSubmit(async ({ name, mobile }) => {
     setError(null);
     try {
-      const res = await api<{ id: number }>('/responses', {
+      const res = await api<StartedResponse>('/responses', {
         method: 'POST',
         body: {
           version_id: version.id,
@@ -40,6 +40,7 @@ export default function RespondentScreen() {
           consent: true,
         },
       });
+      setCurrentResponse(res);
       router.replace(`/response/${res.id}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not start the response');

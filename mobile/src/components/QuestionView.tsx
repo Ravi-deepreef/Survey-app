@@ -1,0 +1,171 @@
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { conditionText, selectedIds } from '../logic/visibility';
+import type { AnswerValue, Question } from '../survey/store';
+import { colors, fonts, fontSizes, radius, spacing } from '../theme';
+import { ui } from './ui';
+
+type Props = {
+  question: Question;
+  index: number;
+  questions: Question[];
+  value: AnswerValue | undefined;
+  error: string | null;
+  canGoBack: boolean;
+  onChange: (value: AnswerValue | null) => void;
+  onNext: () => void;
+  onPrev: () => void;
+  onOpenDrawer: () => void;
+};
+
+/** M04 (multi) / M05 (single): exactly one question on screen. */
+export function QuestionView({
+  question: q,
+  index,
+  questions,
+  value,
+  error,
+  canGoBack,
+  onChange,
+  onNext,
+  onPrev,
+  onOpenDrawer,
+}: Props) {
+  const multi = q.type === 'multi_choice';
+  const chosen = selectedIds(value);
+  const total = questions.length;
+
+  const toggle = (optionId: string) => {
+    if (!multi) return onChange({ option_id: optionId });
+    const next = chosen.includes(optionId) ? chosen.filter((x) => x !== optionId) : [...chosen, optionId];
+    onChange(next.length ? { option_ids: next } : null);
+  };
+
+  return (
+    <View style={{ flex: 1 }}>
+      {/* Header: menu + progress */}
+      <View style={styles.header}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Open question list" onPress={onOpenDrawer} hitSlop={12}>
+          <Text style={styles.menu}>☰</Text>
+        </Pressable>
+        <View style={styles.progressWrap}>
+          <Text style={styles.progressText}>
+            Q {index + 1} of {total}
+          </Text>
+          <View style={styles.track}>
+            <View style={[styles.fill, { width: `${((index + 1) / total) * 100}%` }]} />
+          </View>
+        </View>
+        <View style={{ width: 24 }} />
+      </View>
+
+      <ScrollView contentContainerStyle={{ padding: spacing.xl }}>
+        <View style={ui.card}>
+          <View style={styles.metaRow}>
+            <Text style={styles.qLabel}>QUESTION {index + 1}</Text>
+            {q.condition && (
+              <View style={ui.chip}>
+                <Text style={ui.chipText}>Shown because {conditionText(q, questions)}</Text>
+              </View>
+            )}
+          </View>
+          {q.section && <Text style={styles.section}>{q.section}</Text>}
+          <Text accessibilityRole="header" style={styles.qText}>
+            {q.text}
+          </Text>
+          {q.help_text && <Text style={styles.help}>{q.help_text}</Text>}
+          <Text style={styles.help}>{multi ? 'Select all that apply' : 'Select one'}</Text>
+
+          <View style={{ gap: spacing.md, marginTop: spacing.lg }}>
+            {q.options.map((o) => {
+              const on = chosen.includes(o.id);
+              return (
+                <Pressable
+                  key={o.id}
+                  accessibilityRole={multi ? 'checkbox' : 'radio'}
+                  accessibilityLabel={o.label}
+                  accessibilityState={{ checked: on }}
+                  onPress={() => toggle(o.id)}
+                  style={[styles.option, on && styles.optionOn]}
+                >
+                  <View style={[multi ? styles.box : styles.radio, on && styles.markOn]}>
+                    {on && <Text style={styles.tick}>{multi ? '✓' : '●'}</Text>}
+                  </View>
+                  <Text style={styles.optionText}>{o.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+        {multi && chosen.length > 0 && <Text style={styles.count}>{chosen.length} selected</Text>}
+        {error && (
+          <Text accessibilityRole="alert" style={ui.error}>
+            {error}
+          </Text>
+        )}
+      </ScrollView>
+
+      <View style={styles.footer}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Previous"
+          accessibilityState={{ disabled: !canGoBack }}
+          disabled={!canGoBack}
+          onPress={onPrev}
+          style={[ui.secondaryBtn, !canGoBack && { opacity: 0.5 }]}
+        >
+          <Text style={ui.secondaryText}>‹ Previous</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Next" onPress={onNext} style={ui.primaryBtn}>
+          <Text style={ui.primaryText}>Next ›</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+  },
+  menu: { fontSize: 24, color: colors.text },
+  progressWrap: { alignItems: 'center', gap: spacing.xs },
+  progressText: { fontFamily: fonts.semibold, fontSize: fontSizes.md, color: colors.textTertiary },
+  track: { width: 150, height: 4, borderRadius: 2, backgroundColor: colors.border, overflow: 'hidden' },
+  fill: { height: 4, backgroundColor: colors.primary },
+  metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+  qLabel: { fontFamily: fonts.semibold, fontSize: fontSizes.sm, letterSpacing: 1, color: colors.textTertiary },
+  section: { fontFamily: fonts.medium, fontSize: fontSizes.sm, color: colors.primary, marginTop: spacing.sm },
+  qText: { fontFamily: fonts.bold, fontSize: fontSizes.xxl, color: colors.text, marginTop: spacing.md },
+  help: { fontFamily: fonts.regular, fontSize: fontSizes.base, color: colors.textTertiary, marginTop: spacing.sm },
+  option: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 56,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  optionOn: { borderColor: colors.primary, backgroundColor: colors.primaryTint },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
+  box: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
+  markOn: { borderColor: colors.primary, backgroundColor: colors.primary },
+  tick: { color: colors.onPrimary, fontSize: 12, fontFamily: fonts.bold },
+  optionText: { flex: 1, fontFamily: fonts.medium, fontSize: fontSizes.lg, color: colors.text },
+  count: { fontFamily: fonts.medium, fontSize: fontSizes.base, color: colors.primaryText, textAlign: 'center', marginTop: spacing.lg },
+  footer: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    padding: spacing.xl,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+});

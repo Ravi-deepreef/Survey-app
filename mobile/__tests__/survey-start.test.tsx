@@ -7,7 +7,7 @@ import Login from '../app/login';
 import Respondent from '../app/respondent';
 import ResponseScreen from '../app/response/[id]';
 import { respondentSchema } from '../src/survey/respondent';
-import { getCurrentSurvey } from '../src/survey/store';
+import { getCurrentResponse, getCurrentSurvey } from '../src/survey/store';
 import { jsonResponse, surveyor } from '../test-utils/helpers';
 
 jest.mock('expo-secure-store', () => jest.requireActual('../test-utils/helpers').memorySecureStore());
@@ -41,7 +41,23 @@ const loaded = {
     intro_script: 'Namaste. I am a surveyor.',
   },
   version: { id: 7, version_number: 1, version_name: 'v1.0 – initial', published_at: null },
-  questions: [{ id: 1, position: 1, text: 'Q1?', type: 'single_choice', required: true }],
+  questions: [
+    {
+      id: 1,
+      position: 1,
+      text: 'Q1?',
+      type: 'single_choice',
+      required: true,
+      options: [
+        { id: 'q1_yes', label: 'Yes' },
+        { id: 'q1_no', label: 'No' },
+      ],
+      condition: null,
+      help_text: null,
+      section: null,
+      correct_option_id: null,
+    },
+  ],
 };
 
 type Route = { method: string; path: string; status: number; body: unknown };
@@ -161,11 +177,22 @@ describe('respondent details (M03)', () => {
   });
 
   it('creates the response and opens the question screen', async () => {
-    serve('POST', '/responses', 201, { id: 249, public_id: 'R-0249', status: 'in_progress' });
+    const started = {
+      id: 249,
+      public_id: 'R-0249',
+      status: 'in_progress',
+      respondent_name: 'Ramesh Kumar',
+      respondent_mobile: '9876543210',
+      started_at: '2026-11-30T10:30:12Z',
+      answers: [],
+    };
+    serve('POST', '/responses', 201, started);
+    serve('GET', '/responses/249', 200, started);
     await openRespondent();
     await fill('Ramesh Kumar', '9876543210', true);
 
-    expect(await screen.findByText('Question screen comes in M3')).toBeOnTheScreen();
+    expect(await screen.findByText('Q 1 of 1')).toBeOnTheScreen();
+    expect(getCurrentResponse()?.public_id).toBe('R-0249');
     expect(screen).toHavePathname('/response/249');
     const [[, init]] = callsTo('POST', '/responses');
     expect(JSON.parse(init.body)).toEqual({
