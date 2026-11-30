@@ -1,9 +1,11 @@
 import { http, HttpResponse } from 'msw'
 import type {
+  Option,
   Question,
   Survey,
   SurveyListItem,
   Version,
+  VersionDiff,
 } from '@/features/surveys/types'
 import { API_URL } from './handlers'
 
@@ -154,6 +156,54 @@ export const surveyHandlers = () => [
   http.get(`${API_URL}/versions/:id`, ({ params }) => {
     const v = db.versions.find((x) => x.id === Number(params.id))
     return v ? HttpResponse.json(v) : notFound()
+  }),
+
+  // X6: draft vs latest published, by position. Fake hints: 64% for conditional, else 100%.
+  http.get(`${API_URL}/versions/:id/diff`, ({ params }) => {
+    const v = db.versions.find((x) => x.id === Number(params.id))
+    if (!v) return notFound()
+    if (v.status !== 'draft') return HttpResponse.json({ detail: 'Version is not a draft' }, { status: 409 })
+    const base = db.versions.filter((x) => x.survey_id === v.survey_id && x.status === 'published').at(-1)
+    const old = new Map((base?.questions ?? []).map((q, i) => [i + 1, q]))
+    const changes: VersionDiff['changes'] = []
+    v.questions.forEach((d, i) => {
+      const pos = i + 1
+      const o = old.get(pos)
+      const entry = { position: pos, question_id: d.id, question_text: d.text, fields: [] as string[], added_options: [] as Option[], removed_options: [] as Option[] }
+      if (!o) {
+        changes.push({ ...entry, change: 'added' })
+        return
+      }
+      const oldIds = new Set(o.options.map((x) => x.id))
+      const added = d.options.filter((x) => !oldIds.has(x.id))
+      if (d.text !== o.text || d.type !== o.type || d.required !== o.required) {
+        changes.push({ ...entry, change: 'edited', fields: ['text'] })
+      } else if (added.length) {
+        changes.push({ ...entry, change: 'options_added', fields: ['options'], added_options: added })
+      }
+    })
+    for (const [pos, o] of old) {
+      if (pos > v.questions.length) {
+        changes.push({ position: pos, change: 'removed', question_id: null, question_text: o.text, fields: [], added_options: [], removed_options: [] })
+      }
+    }
+    const count = (c: string) => changes.filter((x) => x.change === c).length
+    const body: VersionDiff = {
+      draft_version_id: v.id,
+      base_version: base ? { id: base.id, version_name: base.version_name } : null,
+      summary: { added: count('added'), edited: count('edited'), removed: count('removed'), options_added: count('options_added'), options_removed: 0 },
+      changes,
+      hints: base
+        ? v.questions
+            .map((d, i) => ({ d, o: old.get(i + 1) }))
+            .filter(({ o }) => o)
+            .map(({ d, o }) => {
+              const n_asked = o!.condition ? 159 : 248
+              return { position: d.position, question_id: d.id, asked_pct: Math.round((n_asked * 1000) / 248) / 10, n_asked, n_total: 248 }
+            })
+        : [],
+    }
+    return HttpResponse.json(body)
   }),
 
   http.put(`${API_URL}/versions/:id/questions`, async ({ params, request }) => {

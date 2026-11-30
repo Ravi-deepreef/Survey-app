@@ -91,4 +91,24 @@ describe('QuestionCard', () => {
     expect(screen.getByLabelText(/question 1 text/i)).toBeDisabled()
     expect(screen.queryByRole('button', { name: /delete question/i })).not.toBeInTheDocument()
   })
+
+  it('shows the "Asked to ~x%" hint on a conditional question when data exists', () => {
+    renderCard(1, { hint: 'Asked to ~64% in v1.0' })
+    expect(screen.getByText('Asked to ~64% in v1.0')).toBeInTheDocument()
+  })
+
+  it('shows no hint without data or without a rule', () => {
+    renderCard(1)
+    expect(screen.queryByText(/asked to/i)).not.toBeInTheDocument()
+  })
+
+  it('hides the hint on a question without a rule', () => {
+    renderCard(0, { hint: 'Asked to ~100% in v1.0' })
+    expect(screen.queryByText(/asked to/i)).not.toBeInTheDocument()
+  })
+
+  it('shows a change tag', () => {
+    renderCard(0, { tag: 'Edited in v2' })
+    expect(screen.getByText('Edited in v2')).toBeInTheDocument()
+  })
 })

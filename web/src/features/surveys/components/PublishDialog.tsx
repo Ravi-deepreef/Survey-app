@@ -11,6 +11,8 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { changeChip, shortVersionName } from '../builder'
+import type { VersionDiff } from '../types'
 
 type Props = {
   open: boolean
@@ -18,10 +20,19 @@ type Props = {
   questionCount: number
   conditionalCount: number
   onPublish: (versionName: string) => Promise<void>
+  /** X6: draft vs latest published. Hidden when missing or nothing was published yet. */
+  diff?: VersionDiff | null
 }
 
 /** W04 publish dialog: a version name is required; published versions are locked. */
-export function PublishDialog({ open, onOpenChange, questionCount, conditionalCount, onPublish }: Props) {
+export function PublishDialog({
+  open,
+  onOpenChange,
+  questionCount,
+  conditionalCount,
+  onPublish,
+  diff,
+}: Props) {
   const [name, setName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -82,6 +93,29 @@ export function PublishDialog({ open, onOpenChange, questionCount, conditionalCo
               <b>{questionCount} questions</b> · {conditionalCount} conditional
             </span>
           </div>
+
+          {diff?.base_version && (
+            <div className="mt-4 rounded-xl border p-4 text-sm" data-testid="publish-diff">
+              <p className="font-medium">
+                {diff.changes.length
+                  ? `Changes since ${shortVersionName(diff.base_version.version_name)}:`
+                  : `No changes since ${shortVersionName(diff.base_version.version_name)}`}
+              </p>
+              {diff.changes.length > 0 && (
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {diff.changes.map((c) => (
+                    <li
+                      key={`${c.change}-${c.position}`}
+                      title={c.question_text}
+                      className="rounded-lg border bg-muted/50 px-2 py-1 text-xs font-medium"
+                    >
+                      {changeChip(c)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
 
           <div className="mt-4 flex gap-3 rounded-xl border border-amber-200 bg-warning-tint p-4 text-sm text-amber-700">
             <Lock className="mt-0.5 size-4 shrink-0" aria-hidden />

@@ -12,6 +12,10 @@ type Props = {
   questions: Question[]
   readOnly: boolean
   selected?: boolean
+  /** X6: "Asked to ~x% in v1.0", shown in the rule row of conditional questions. */
+  hint?: string
+  /** X6: "New" / "Edited in v2" tag vs the published version. */
+  tag?: string
   onChange: (q: Question) => void
   onRemove: () => void
   onSelect: () => void
@@ -28,6 +32,8 @@ export function QuestionCard({
   questions,
   readOnly,
   selected,
+  hint,
+  tag,
   onChange,
   onRemove,
   onSelect,
@@ -105,11 +111,12 @@ export function QuestionCard({
               </option>
             ))}
           </select>
+          {hint && <span className="ml-auto text-xs text-muted-foreground">{hint}</span>}
           {!readOnly && (
             <button
               type="button"
               aria-label="Remove rule"
-              className="ml-auto text-muted-foreground hover:text-destructive"
+              className={cn('text-muted-foreground hover:text-destructive', !hint && 'ml-auto')}
               onClick={() => set({ condition: null })}
             >
               <Trash2 className="size-4" />
@@ -136,6 +143,11 @@ export function QuestionCard({
           value={q.text}
           onChange={(e) => set({ text: e.target.value })}
         />
+        {tag && (
+          <span className="shrink-0 rounded-lg bg-warning-tint px-2 py-1 text-xs font-medium text-amber-700">
+            {tag}
+          </span>
+        )}
       </div>
 
       {/* Options */}

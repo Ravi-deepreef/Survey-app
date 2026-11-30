@@ -1,6 +1,25 @@
-import type { Question } from './types'
+import type { Question, QuestionChange } from './types'
 
 /** Pure helpers for the builder (no React), unit-tested in builder.test.ts. */
+
+/** "v1.0 – initial" -> "v1.0" (the mockup shows the short name). */
+export const shortVersionName = (name: string | null | undefined) =>
+  (name ?? '').split(/\s+[–—-]\s+/)[0].trim() || 'last version'
+
+/** Publish-dialog chip text for one diff entry. */
+export function changeChip(c: QuestionChange): string {
+  const q = `Q${c.position}`
+  switch (c.change) {
+    case 'added':
+      return `New ${q}`
+    case 'removed':
+      return `Removed ${q}`
+    case 'options_added':
+      return `${q} +${c.added_options.length} option${c.added_options.length === 1 ? '' : 's'}`
+    default:
+      return `Edited ${q}`
+  }
+}
 
 export const optionId = () => `opt_${Math.random().toString(36).slice(2, 8)}`
 

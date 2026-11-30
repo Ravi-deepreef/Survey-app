@@ -65,3 +65,32 @@ export type SurveyListItem = {
   response_count: number
   created_at: string
 }
+
+// X6: GET /versions/{id}/diff (backend/app/schemas/version_insights.py).
+export type QuestionChange = {
+  position: number
+  change: 'added' | 'edited' | 'removed' | 'options_added'
+  /** Draft question id; null when removed. */
+  question_id: number | null
+  question_text: string
+  fields: string[]
+  added_options: Option[]
+  removed_options: Option[]
+}
+
+export type AskedHint = {
+  position: number
+  question_id: number
+  /** 0–100 */
+  asked_pct: number
+  n_asked: number
+  n_total: number
+}
+
+export type VersionDiff = {
+  draft_version_id: number
+  base_version: { id: number; version_name: string | null } | null
+  summary: { added: number; edited: number; removed: number; options_added: number; options_removed: number }
+  changes: QuestionChange[]
+  hints: AskedHint[]
+}
