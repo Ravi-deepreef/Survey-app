@@ -11,7 +11,7 @@ import tempfile
 # Must run before any ``app`` import so module-level settings/engine pick it up.
 _SESSION_TMP = tempfile.mkdtemp(prefix="survey-tests-")
 os.environ["DATABASE_URL"] = f"sqlite:///{_SESSION_TMP}/bootstrap.db"
-os.environ["JWT_SECRET"] = "test-secret"
+os.environ["JWT_SECRET"] = "test-secret-that-is-at-least-32-bytes-long"
 os.environ["GEMINI_API_KEY"] = ""
 os.environ["CORS_ORIGINS"] = "http://localhost:5173"
 
@@ -121,3 +121,45 @@ class FakeGemini:
 @pytest.fixture
 def fake_gemini():
     return FakeGemini()
+
+
+# --- auth helpers -----------------------------------------------------------
+
+
+def _get_or_make_user(db, username, role, **fields):
+    from sqlalchemy import select
+
+    from app.models import User
+    from tests import factories as f
+
+    user = db.scalar(select(User).where(User.username == username))
+    return user or f.make_user(db, username=username, role=role, **fields)
+
+
+@pytest.fixture
+def admin_user(db, settings):
+    """The admin (reuses the seeded one when ``seeded_db`` is also used)."""
+    return _get_or_make_user(db, settings.admin_username, "admin", name="Admin")
+
+
+@pytest.fixture
+def surveyor_user(db):
+    """A surveyor (reuses seeded ``anita.sharma`` when ``seeded_db`` is also used)."""
+    return _get_or_make_user(db, "anita.sharma", "surveyor", name="Anita Sharma", region="Khordha")
+
+
+def auth_headers(user, settings) -> dict[str, str]:
+    """Bearer header for ``user``. Use for extra users: ``auth_headers(u, settings)``."""
+    from app.security import create_access_token
+
+    return {"Authorization": f"Bearer {create_access_token(user, settings)}"}
+
+
+@pytest.fixture
+def admin_headers(admin_user, settings):
+    return auth_headers(admin_user, settings)
+
+
+@pytest.fixture
+def surveyor_headers(surveyor_user, settings):
+    return auth_headers(surveyor_user, settings)
