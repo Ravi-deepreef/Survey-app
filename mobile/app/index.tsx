@@ -27,15 +27,17 @@ export default function SelectSurveyScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const mustChange = user?.must_change_password ?? false;
   useEffect(() => {
-    if (status !== 'signed-in') return;
+    if (status !== 'signed-in' || mustChange) return;
     api<SurveyListItem[]>('/mobile/surveys')
       .then(setSurveys)
       .catch(() => setSurveys([]));
-  }, [status]);
+  }, [status, mustChange]);
 
   if (status === 'loading') return null;
   if (status === 'signed-out') return <Redirect href="/login" />;
+  if (mustChange) return <Redirect href="/change-password" />;
 
   async function open(surveyCode: string) {
     const c = surveyCode.trim().toUpperCase();

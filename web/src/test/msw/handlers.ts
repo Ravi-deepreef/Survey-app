@@ -12,6 +12,17 @@ import {
 
 export const API_URL = 'http://localhost:8000/api'
 
+// GET /search sample rows (docs/api-examples.json).
+export const searchSurveys = [
+  {
+    id: 1,
+    code: 'SRV-NAB1',
+    title: 'NABARD – Financial Knowledge (Section XIII)',
+    status: 'active',
+  },
+]
+export const searchSurveyors = [{ id: 2, name: 'Anita Sharma', username: 'anita.sharma' }]
+
 type LoginBody = { username: string; password: string; remember: boolean }
 
 // Default handlers shared by every test. Feature tests override them with
@@ -100,5 +111,16 @@ export const handlers = [
       })
     }
     return HttpResponse.json({ detail: 'Invalid Google ID token' }, { status: 401 })
+  }),
+
+  // ⌘K search: sample rows filtered by `q` (empty q → empty lists, like the API).
+  http.get(`${API_URL}/search`, ({ request }) => {
+    const q = (new URL(request.url).searchParams.get('q') ?? '').toLowerCase()
+    const hit = (...xs: string[]) =>
+      q !== '' && xs.some((x) => x.toLowerCase().includes(q))
+    return HttpResponse.json({
+      surveys: searchSurveys.filter((s) => hit(s.title, s.code)),
+      surveyors: searchSurveyors.filter((u) => hit(u.name, u.username)),
+    })
   }),
 ]
