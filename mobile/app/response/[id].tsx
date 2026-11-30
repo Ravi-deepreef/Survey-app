@@ -8,7 +8,7 @@ import { AiQuestion } from '../../src/components/AiQuestion';
 import { QuestionDrawer } from '../../src/components/QuestionDrawer';
 import { QuestionView } from '../../src/components/QuestionView';
 import { ReviewView } from '../../src/components/ReviewView';
-import { ui } from '../../src/components/ui';
+import { useUi } from '../../src/components/ui';
 import {
   hiddenAnsweredIds,
   nextVisibleIndex,
@@ -35,6 +35,7 @@ const MANUAL = { source: 'manual' as const, transcript: null, confidence: null, 
 export default function ResponseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const ui = useUi();
   const loaded = getCurrentSurvey();
 
   const [response, setResponse] = useState<ResponseDetail | null>(null);
@@ -147,7 +148,7 @@ export default function ResponseScreen() {
   }
 
   return (
-    <SafeAreaView style={ui.safe}>
+    <SafeAreaView style={ui.safe} testID="response-screen">
       {mode === 'review' ? (
         <ReviewView
           survey={loaded}

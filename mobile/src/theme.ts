@@ -1,3 +1,5 @@
+import { useColorScheme } from 'react-native';
+
 /**
  * Design tokens from docs/PROJECT_CONTEXT.md ("Design tokens") and the
  * mobile mockups in docs/mockups/project/M*.dc.html.
@@ -34,6 +36,45 @@ export const colors = {
   warningTint: '#FFFBEB',
   danger: '#DC2626',
 } as const;
+
+export type Colors = { [K in keyof typeof colors]: string };
+
+/** X9: dark palette, from docs/mockups/project/M04-question-multi-dark.dc.html. */
+export const darkColors: Colors = {
+  background: '#09090B',
+  surface: '#18181B',
+  surfaceMuted: '#27272A',
+
+  text: '#FAFAFA',
+  textSecondary: '#E4E4E7',
+  textTertiary: '#A1A1AA',
+  muted: '#A1A1AA',
+  placeholder: '#71717A',
+
+  border: '#3F3F46',
+  borderStrong: '#71717A',
+
+  primary: '#818CF8',
+  primaryHover: '#A5B4FC',
+  primaryTint: 'rgba(129,140,248,0.14)',
+  primaryText: '#A5B4FC',
+  primaryRing: 'rgba(129,140,248,0.28)',
+  onPrimary: '#0B0B1A',
+
+  ai: '#A78BFA',
+  aiTint: 'rgba(167,139,250,0.14)',
+
+  success: '#4ADE80',
+  successTint: 'rgba(74,222,128,0.12)',
+  warning: '#FBBF24',
+  warningTint: 'rgba(251,191,36,0.12)',
+  danger: '#F87171',
+};
+
+/** Light or dark palette, following the device colour scheme. */
+export function useColors(): Colors {
+  return useColorScheme() === 'dark' ? darkColors : colors;
+}
 
 export const radius = {
   sm: 6,

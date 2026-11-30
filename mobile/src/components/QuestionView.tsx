@@ -1,10 +1,11 @@
+import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { conditionText, selectedIds } from '../logic/visibility';
 import type { AnswerValue, Question } from '../survey/store';
-import { colors, fonts, fontSizes, radius, spacing } from '../theme';
-import { ui } from './ui';
+import { fonts, fontSizes, radius, spacing, type Colors, useColors } from '../theme';
+import { useUi } from './ui';
 
 type Props = {
   question: Question;
@@ -39,6 +40,9 @@ export function QuestionView({
   onToggleAi,
   aiSlot,
 }: Props) {
+  const colors = useColors();
+  const ui = useUi();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const multi = q.type === 'multi_choice';
   const chosen = selectedIds(value);
   const total = questions.length;
@@ -146,7 +150,7 @@ export function QuestionView({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
