@@ -1,11 +1,15 @@
+import Feather from '@expo/vector-icons/Feather';
 import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { answerLabel, isVisible, skipReason, type Answers } from '../logic/visibility';
 import type { AnswerSource } from '../logic/aiMachine';
 import type { LoadedSurvey } from '../survey/store';
-import { fonts, fontSizes, spacing, type Colors, useColors } from '../theme';
-import { formatDuration, useUi } from './ui';
+import { fonts, fontSizes, radius, sizes, spacing, type Colors, useColors } from '../theme';
+import { formatDuration, setSubmitSummary, shortSkipReason, summaryCounts } from './result/helpers';
+import { FadeInUp, SourceBadge } from './result/SourceBadge';
+import { mono, type ResultTokens, useResultTokens } from './result/tokens';
+import { useUi } from './ui';
 
 type Props = {
   survey: LoadedSurvey;
@@ -20,73 +24,104 @@ type Props = {
   onSubmit: () => void;
 };
 
-const SOURCE_LABEL: Record<AnswerSource, string> = { manual: 'Manual', ai: '✦ AI', ai_confirmed: '✓ AI-confirmed' };
-
 /** M12: every answer, skipped questions, then Submit (locks the response). */
 export function ReviewView({ survey, respondentName, startedAt, answers, sources, error, submitting, onBack, onEdit, onSubmit }: Props) {
   const colors = useColors();
+  const t = useResultTokens();
   const ui = useUi();
-  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const styles = useMemo(() => makeStyles(colors, t), [colors, t]);
   const qs = survey.questions;
-  const shown = qs.filter((q) => isVisible(q, qs, answers));
-  const answered = shown.filter((q) => answers[q.id]).length;
-  const skipped = qs.length - shown.length;
+  const counts = summaryCounts(qs, answers, sources);
   const elapsed = startedAt ? (Date.now() - new Date(startedAt).getTime()) / 1000 : 0;
+
+  const submit = () => {
+    // M13 shows "AI-captured n of m"; the submit API doesn't return sources.
+    setSubmitSummary({ answered: counts.answered, ai: counts.ai });
+    onSubmit();
+  };
 
   return (
     <View style={{ flex: 1 }}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back to questions" onPress={onBack} hitSlop={12}>
-          <Text style={styles.back}>‹</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Back to questions"
+          onPress={onBack}
+          hitSlop={8}
+          style={({ pressed }) => [styles.backBtn, pressed && { backgroundColor: colors.surfaceMuted }]}
+        >
+          <Feather name="chevron-left" size={24} color={colors.text} />
         </Pressable>
-        <View>
+        <View style={{ flex: 1, minWidth: 0 }}>
           <Text accessibilityRole="header" style={styles.title}>
             Review answers
           </Text>
-          <Text style={styles.sub}>
-            {respondentName} · {survey.survey.code} · {formatDuration(elapsed)}
+          <Text style={styles.sub} numberOfLines={1}>
+            {respondentName} · <Text style={styles.code}>{survey.survey.code}</Text> · {formatDuration(elapsed)}
           </Text>
         </View>
       </View>
 
       <View style={styles.chips}>
-        <View style={[styles.stat, { backgroundColor: colors.successTint }]}>
-          <Text style={[styles.statText, { color: colors.success }]}>{answered} answered</Text>
+        <View style={[styles.chip, { backgroundColor: colors.successTint, borderColor: t.successBorder }]}>
+          <Feather name="check" size={14} color={colors.success} />
+          <Text style={[styles.chipText, { color: t.successText }]}>{counts.answered} answered</Text>
         </View>
-        <View style={[styles.stat, { backgroundColor: colors.surfaceMuted }]}>
-          <Text style={styles.statText}>{skipped} skipped</Text>
+        <View style={[styles.chip, { backgroundColor: colors.surfaceMuted, borderColor: colors.border }]}>
+          <Feather name="corner-down-right" size={14} color={colors.textSecondary} />
+          <Text style={[styles.chipText, { color: colors.textSecondary }]}>{counts.skipped} skipped</Text>
         </View>
+        {counts.confirmed > 0 && (
+          <View style={[styles.chip, { backgroundColor: colors.warningTint, borderColor: t.warningBorder }]}>
+            <Feather name="shield" size={14} color={colors.warning} />
+            <Text style={[styles.chipText, { color: t.warningText }]}>{counts.confirmed} confirmed</Text>
+          </View>
+        )}
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: spacing.xl, paddingBottom: spacing.xl }}>
-        <View style={[ui.card, { padding: 0 }]}>
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <View style={styles.list} accessibilityLabel="Answers">
           {qs.map((q, i) => {
             const visible = isVisible(q, qs, answers);
             const label = answerLabel(q, answers[q.id]);
+            const last = i === qs.length - 1;
             return (
-              <View key={q.id} style={[styles.row, !visible && { opacity: 0.5 }]}>
-                <Text style={styles.qn}>Q{i + 1}</Text>
-                <View style={{ flex: 1, gap: spacing.xs }}>
-                  <Text style={styles.qText}>{q.text}</Text>
-                  {!visible ? (
-                    <Text style={styles.small}>{skipReason(q, qs, answers)}</Text>
-                  ) : label ? (
-                    <>
-                      <Text style={styles.answer}>{label}</Text>
-                      <Text style={styles.badge}>{SOURCE_LABEL[sources[q.id] ?? 'manual']}</Text>
-                    </>
-                  ) : (
-                    <Text style={[styles.small, { color: q.required ? colors.danger : colors.muted }]}>
-                      Not answered{q.required ? ' (required)' : ''}
-                    </Text>
+              <FadeInUp key={q.id} delay={Math.min(i, 10) * 45}>
+                <View style={[styles.row, !last && styles.rowDivider, !visible && styles.rowSkipped]}>
+                  <View style={[styles.qn, !visible && styles.qnSkipped]}>
+                    <Text style={[styles.qnText, !visible && { color: colors.muted }]}>Q{i + 1}</Text>
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={[styles.qText, !visible && { color: colors.muted }]}>{q.text}</Text>
+                    {!visible ? (
+                      <View style={styles.skipLine}>
+                        <Feather name="corner-down-right" size={14} color={colors.muted} />
+                        <Text style={styles.skipText}>{shortSkipReason(skipReason(q, qs, answers))}</Text>
+                      </View>
+                    ) : label ? (
+                      <View style={styles.answerLine}>
+                        <Text style={styles.answer}>{label}</Text>
+                        <SourceBadge source={sources[q.id]} />
+                      </View>
+                    ) : (
+                      <Text style={[styles.skipText, { marginTop: 4, color: q.required ? colors.danger : colors.muted }]}>
+                        Not answered{q.required ? ' (required)' : ''}
+                      </Text>
+                    )}
+                  </View>
+                  {visible && (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Edit answer to question ${i + 1}`}
+                      onPress={() => onEdit(i)}
+                      style={({ pressed }) => [styles.edit, pressed && { backgroundColor: colors.primaryTint }]}
+                    >
+                      <Feather name="edit-2" size={14} color={colors.primary} />
+                      <Text style={styles.editText}>Edit</Text>
+                    </Pressable>
                   )}
                 </View>
-                {visible && (
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Edit Q${i + 1}`} onPress={() => onEdit(i)}>
-                    <Text style={styles.edit}>Edit</Text>
-                  </Pressable>
-                )}
-              </View>
+              </FadeInUp>
             );
           })}
         </View>
@@ -101,33 +136,107 @@ export function ReviewView({ survey, respondentName, startedAt, answers, sources
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Submit response"
+          accessibilityState={{ disabled: submitting, busy: submitting }}
           disabled={submitting}
-          onPress={onSubmit}
-          style={[ui.primaryBtn, { flex: 0 }, submitting && { opacity: 0.6 }]}
+          onPress={submit}
+          style={({ pressed }) => [styles.submit, (pressed || submitting) && { opacity: submitting ? 0.6 : 0.9 }]}
         >
-          <Text style={ui.primaryText}>{submitting ? 'Submitting…' : 'Submit response'}</Text>
+          <Feather name="send" size={20} color={colors.onPrimary} />
+          <Text style={styles.submitText}>{submitting ? 'Submitting…' : 'Submit response'}</Text>
         </Pressable>
-        <Text style={styles.lock}>You can’t edit after submitting</Text>
+        <View style={styles.lockLine}>
+          <Feather name="lock" size={14} color={colors.muted} />
+          <Text style={styles.lock}>You can’t edit after submitting</Text>
+        </View>
       </View>
     </View>
   );
 }
 
-const makeStyles = (colors: Colors) => StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, padding: spacing.xl },
-  back: { fontSize: 32, color: colors.text },
-  title: { fontFamily: fonts.bold, fontSize: fontSizes.title, color: colors.text },
-  sub: { fontFamily: fonts.regular, fontSize: fontSizes.base, color: colors.textTertiary },
-  chips: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.xl, marginBottom: spacing.lg },
-  stat: { borderRadius: 999, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
-  statText: { fontFamily: fonts.semibold, fontSize: fontSizes.md, color: colors.textSecondary },
-  row: { flexDirection: 'row', gap: spacing.md, padding: spacing.lg, borderBottomWidth: 1, borderBottomColor: colors.border },
-  qn: { fontFamily: fonts.semibold, fontSize: fontSizes.sm, color: colors.textTertiary, backgroundColor: colors.surfaceMuted, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, alignSelf: 'flex-start', overflow: 'hidden' },
-  qText: { fontFamily: fonts.regular, fontSize: fontSizes.base, color: colors.textSecondary },
-  answer: { fontFamily: fonts.semibold, fontSize: fontSizes.lg, color: colors.text },
-  badge: { alignSelf: 'flex-start', fontFamily: fonts.medium, fontSize: fontSizes.xs, color: colors.textSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
-  small: { fontFamily: fonts.regular, fontSize: fontSizes.sm, color: colors.muted },
-  edit: { fontFamily: fonts.semibold, fontSize: fontSizes.base, color: colors.primary },
-  footer: { padding: spacing.xl, gap: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surface },
-  lock: { textAlign: 'center', fontFamily: fonts.regular, fontSize: fontSizes.md, color: colors.muted },
-});
+const makeStyles = (colors: Colors, t: ResultTokens) =>
+  StyleSheet.create({
+    header: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 72, paddingLeft: 8, paddingRight: spacing.xl },
+    backBtn: { width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+    title: { fontFamily: fonts.semibold, fontSize: fontSizes.xxl, lineHeight: 28, letterSpacing: -0.2, color: colors.text },
+    sub: { marginTop: 2, fontFamily: fonts.regular, fontSize: fontSizes.sm, lineHeight: 18, color: colors.textTertiary },
+    code: { fontFamily: mono, fontSize: 12, fontWeight: '600', color: colors.textSecondary },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingHorizontal: spacing.xl, paddingTop: 4 },
+    chip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      height: 32,
+      paddingHorizontal: spacing.md,
+      borderRadius: radius.pill,
+      borderWidth: 1,
+    },
+    chipText: { fontFamily: fonts.semibold, fontSize: fontSizes.sm, lineHeight: 18 },
+    scroll: { paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.xl },
+    list: {
+      backgroundColor: colors.surface,
+      borderRadius: radius.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      overflow: 'hidden',
+      shadowColor: t.shadow,
+      shadowOpacity: 1,
+      shadowRadius: 12,
+      shadowOffset: { width: 0, height: 4 },
+      elevation: 2,
+    },
+    row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, paddingVertical: 14, paddingLeft: spacing.lg, paddingRight: spacing.sm },
+    rowDivider: { borderBottomWidth: 1, borderBottomColor: t.divider },
+    rowSkipped: { backgroundColor: t.skippedBg, paddingRight: spacing.lg, opacity: 0.6 },
+    qn: {
+      width: 30,
+      height: 22,
+      marginTop: 1,
+      borderRadius: 6,
+      backgroundColor: colors.surfaceMuted,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    qnSkipped: { backgroundColor: colors.surface, borderWidth: 1, borderStyle: 'dashed', borderColor: t.dashed },
+    qnText: { fontFamily: fonts.semibold, fontSize: fontSizes.xs, lineHeight: 16, color: colors.textSecondary },
+    qText: { fontFamily: fonts.regular, fontSize: fontSizes.md, lineHeight: 20, color: colors.textTertiary },
+    answerLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm, marginTop: 4 },
+    answer: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 24, color: colors.text, flexShrink: 1 },
+    skipLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
+    skipText: { fontFamily: fonts.medium, fontSize: fontSizes.md, lineHeight: 20, color: colors.muted },
+    edit: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      height: 44,
+      marginTop: -10,
+      paddingHorizontal: 10,
+      borderRadius: 10,
+    },
+    editText: { fontFamily: fonts.medium, fontSize: fontSizes.md, lineHeight: 20, color: colors.primary },
+    footer: {
+      paddingHorizontal: spacing.xl,
+      paddingTop: spacing.lg,
+      paddingBottom: spacing.lg,
+      gap: spacing.md,
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      backgroundColor: colors.surface,
+    },
+    submit: {
+      height: sizes.buttonHeight,
+      borderRadius: radius.button,
+      backgroundColor: colors.primary,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 10,
+      shadowColor: t.primaryShadow,
+      shadowOpacity: 1,
+      shadowRadius: 14,
+      shadowOffset: { width: 0, height: 8 },
+      elevation: 4,
+    },
+    submitText: { fontFamily: fonts.semibold, fontSize: fontSizes.lg, color: colors.onPrimary },
+    lockLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+    lock: { fontFamily: fonts.regular, fontSize: fontSizes.sm, lineHeight: 18, color: colors.muted },
+  });

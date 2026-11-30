@@ -165,11 +165,14 @@ describe('question engine (M3)', () => {
     expect(await screen.findByText('Review answers')).toBeOnTheScreen();
     expect(screen.getByText('2 answered')).toBeOnTheScreen();
     expect(screen.getByText('2 skipped')).toBeOnTheScreen();
+    expect(screen.getAllByText('Manual')).toHaveLength(2);
+    expect(screen.getAllByText('Skipped – Q1 = No')).toHaveLength(2);
     await fireEvent.press(screen.getByRole('button', { name: 'Submit response' }));
 
     expect(await screen.findByText('Response submitted')).toBeOnTheScreen();
     expect(screen.getByText('R-0249')).toBeOnTheScreen();
     expect(screen.getByText('6m 12s')).toBeOnTheScreen();
+    expect(screen.getByText('0 of 2')).toBeOnTheScreen();
     expect(await screen.findByText(/Today: 7 responses collected/)).toBeOnTheScreen();
     expect(screen).toHavePathname('/done');
   });
