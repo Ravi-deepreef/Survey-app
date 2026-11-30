@@ -30,17 +30,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => setUnauthorizedHandler(null)
   }, [])
 
-  const login: AuthState['login'] = async (username, password, remember) => {
-    const res = await api<LoginResponse>('/auth/login', {
-      method: 'POST',
-      body: { username, password, remember },
-    })
+  const startSession = (res: LoginResponse, remember: boolean) => {
     if (res.user.role !== 'admin') {
       throw new ApiError(403, 'The admin console is for admins. Surveyors use the mobile app.')
     }
     setToken(res.access_token, remember)
     setUser(res.user)
     setStatus('signed-in')
+  }
+
+  const login: AuthState['login'] = async (username, password, remember) => {
+    const res = await api<LoginResponse>('/auth/login', {
+      method: 'POST',
+      body: { username, password, remember },
+    })
+    startSession(res, remember)
+  }
+
+  const loginWithGoogle: AuthState['loginWithGoogle'] = async (idToken) => {
+    const res = await api<LoginResponse>('/auth/google', {
+      method: 'POST',
+      body: { id_token: idToken },
+    })
+    startSession(res, true)
+  }
+
+  const changePassword: AuthState['changePassword'] = async (oldPassword, newPassword) => {
+    const me = await api<User>('/auth/change-password', {
+      method: 'POST',
+      body: { old_password: oldPassword, new_password: newPassword },
+    })
+    setUser(me)
   }
 
   const logout = () => {
@@ -50,7 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ status, user, login, logout }}>
+    <AuthContext.Provider value={{ status, user, login, loginWithGoogle, changePassword, logout }}>
       {children}
     </AuthContext.Provider>
   )
