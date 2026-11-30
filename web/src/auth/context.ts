@@ -5,6 +5,10 @@ export type AuthState = {
   status: 'loading' | 'signed-in' | 'signed-out'
   user: User | null
   login: (username: string, password: string, remember: boolean) => Promise<void>
+  /** X8: exchange a Google ID token for our session (admins only). */
+  loginWithGoogle: (idToken: string) => Promise<void>
+  /** X2: change own password; refreshes `user` (clears must_change_password). */
+  changePassword: (oldPassword: string, newPassword: string) => Promise<void>
   logout: () => void
 }
 

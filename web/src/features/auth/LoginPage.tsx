@@ -19,6 +19,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Logo } from '@/components/layout/AppLayout'
 import { useAuth } from '@/auth/context'
+import { getGoogleIdToken } from './google'
+import { RequestAccessDialog } from './RequestAccessDialog'
 
 const schema = z.object({
   email: z.string().trim().min(1, 'Enter your email'),
@@ -28,11 +30,13 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>
 
 export default function LoginPage() {
-  const { status, login } = useAuth()
+  const { status, login, loginWithGoogle } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [showPassword, setShowPassword] = useState(false)
   const [forgotOpen, setForgotOpen] = useState(false)
+  const [requestOpen, setRequestOpen] = useState(false)
+  const [ssoBusy, setSsoBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const {
@@ -50,14 +54,37 @@ export default function LoginPage() {
 
   if (status === 'signed-in') return <Navigate to="/surveys" replace />
 
+  const goToApp = () => {
+    const from = (location.state as { from?: string } | null)?.from
+    navigate(from && from !== '/login' ? from : '/surveys', { replace: true })
+  }
+
   const onSubmit = async (v: FormValues) => {
     setError(null)
     try {
       await login(v.email, v.password, v.remember)
-      const from = (location.state as { from?: string } | null)?.from
-      navigate(from && from !== '/login' ? from : '/surveys', { replace: true })
+      goToApp()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Sign in failed')
+    }
+  }
+
+  // X8: Google SSO for admins. Without a client id the spec allows "coming soon".
+  const onSso = async () => {
+    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
+    if (!clientId) {
+      toast('SSO coming soon')
+      return
+    }
+    setError(null)
+    setSsoBusy(true)
+    try {
+      await loginWithGoogle(await getGoogleIdToken(clientId))
+      goToApp()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Google sign-in failed')
+    } finally {
+      setSsoBusy(false)
     }
   }
 
@@ -182,11 +209,11 @@ export default function LoginPage() {
             <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
           </div>
 
-          {/* Placeholders until X8 (SSO) and X3 (Request access) */}
           <Button
             variant="outline"
             className="h-14 w-full rounded-[14px] text-base"
-            onClick={() => toast('SSO coming soon')}
+            disabled={ssoBusy}
+            onClick={onSso}
           >
             <KeyRound className="size-4" />
             Continue with SSO
@@ -196,7 +223,7 @@ export default function LoginPage() {
             <button
               type="button"
               className="font-medium text-primary hover:underline"
-              onClick={() => toast('Request access is coming soon. Ask your admin for now.')}
+              onClick={() => setRequestOpen(true)}
             >
               Request access
             </button>
@@ -204,6 +231,8 @@ export default function LoginPage() {
         </div>
         <p className="mt-10 text-sm text-muted-foreground">© 2026 Survey-app</p>
       </section>
+
+      <RequestAccessDialog open={requestOpen} onOpenChange={setRequestOpen} />
 
       <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
         <DialogContent>
