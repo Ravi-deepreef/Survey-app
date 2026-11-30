@@ -85,6 +85,8 @@ If we're behind at the checkpoint, Wave 2 is cut in this order (last one cut fir
 
 ## Phase 2: Wave 2 (mockup extras)
 
+> **Owners below are superseded by `docs/TASKS.md` §2.** Each X item is split into `-API` (Ravi) and `-Web` / `-Mobile` (Mihir) so nobody edits the other's files.
+
 | ID | Item | Owner |
 |---|---|---|
 | X1 | Surveyors page W07 + create with assignments + reset password + Requests tab | Mihir (web) + Ravi (API) |

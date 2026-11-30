@@ -1,74 +1,78 @@
-# Survey-app — Task Board
+# Survey-app — Task Split (conflict-free)
 
-**Owners:** Ravi (backend, web results/analysis/settings) · Mihir (mobile, web admin CRUD) · **Reviewer: Shreya** (every PR)
-**Flow:** branch from `dev`, write the failing test, implement, open a PR into `dev`, Shreya + the other dev review, squash merge.
-**Status:** ☐ todo · ◐ in progress · ☑ merged. Update this file in your PR.
+**Ravi** · **Mihir** · Reviewer: **Shreya** (every PR)
+Live status is in **GitHub Issues** (labels `owner:ravi` / `owner:mihir`, milestones per phase). This file is the rulebook; don't edit it to update task status.
 
-## Phase 0: Setup
+## 1. File ownership: the rule that prevents merge conflicts
 
-| ID | Task | Owner | Branch | Done when |
-|---|---|---|---|---|
-| S0.1 | Create GitHub repo `Survey-app`, push `main`, create `dev`, branch protection (PR + 1 review + CI) | Ravi | `main` | Repo live, Mihir + Shreya invited |
-| S0.2 | Backend scaffold: FastAPI, `/api/health`, settings, pytest conftest (temp DB, client, `fake_gemini`) | Ravi | `chore/backend-scaffold` | `pytest` green in CI |
-| S0.3 | Web scaffold: Vite React TS, Tailwind + shadcn (Inter, indigo tokens), router, Vitest + RTL + MSW | Mihir | `chore/web-scaffold` | `npm test` green in CI |
-| S0.4 | Mobile scaffold: Expo TS + expo-router, theme tokens, jest-expo + RNTL | Mihir | `chore/mobile-scaffold` | `npm test` green, runs in Expo Go |
-| S0.5 | CI workflow (3 jobs) + `docs/api-examples.json` | Ravi | `chore/ci` | PR checks show 3 green jobs |
+Each path has **one owner**. You only edit files you own. If you need a change in someone else's file, ask them (or they open the PR).
 
-## Phase 1: Wave 1 (core demo)
-
-### Backend: Ravi
-| ID | Task | Branch | Tests first | Depends |
-|---|---|---|---|---|
-| ☐ B1 | Models, DB init, seed (admin, 3 surveyors, NABARD v1.0 published + assigned) | `feat/backend-models-seed` | seed creates expected rows; constraints (unique code, unique answer per question) | S0.2 |
-| ☐ B2 | Auth: login (remember), `/me`, `require_role` | `feat/backend-auth` | wrong password 401, surveyor on admin route 403, token expiry by remember flag | B1 |
-| ☐ B3 | Surveys + versions: CRUD, code gen, questions PUT + validation, publish, new version | `feat/backend-surveys` | PUT on published → 409; condition referencing a later question → 422; publish needs a version name | B2 |
-| ☐ B4 | Mobile endpoints + responses: assigned/active list, by-code, create (consent, mobile regex, public_id), upsert answer, submit, stats/today | `feat/backend-responses` | visibility unit tests; submit rejects missing required *visible* answers and ignores hidden; answer on submitted response → 409 | B3 |
-| ☐ B5 | AI interpret: gemini wrapper, prompt builder, value validation, `POST /ai/interpret` | `feat/backend-ai-interpret` | prompt contains options; invalid option id → low confidence; multi returns ≥1; Gemini error → 502 | B4 |
-| ☐ B6 | Results, responses table, CSV export, filters | `feat/backend-results` | aggregation counts/%; "asked to n" uses visible base; % correct; CSV header + row | B4 |
-| ☐ B7 | AI analysis + quality flags | `feat/backend-ai-analysis` | flags (<2 min, confirmations per Q, duplicate mobiles); analysis stored + latest returned | B6 |
-
-### Mobile: Mihir
-| ID | Task | Screens | Branch | Tests first | Depends |
-|---|---|---|---|---|---|
-| ☐ M1 | API client + SecureStore token + login + guard | M01 | `feat/mobile-auth` | login form validation; token saved; 401 → logout | S0.4 |
-| ☐ M2 | Select survey + respondent details | M02, M03 | `feat/mobile-survey-start` | mobile regex; consent required; code not found message | M1 |
-| ☐ M3 | Question engine (manual): `visibility.ts`, one-question screen, drawer, review, success | M04, M05, M06, M12, M13 | `feat/mobile-questions` | visibility (nested, equals/includes, clear hidden); next skips hidden; required blocks Next | M2 |
-| ☐ M4 | AI mode: `aiMachine.ts`, TTS, recording, upload, AI screens + controls | M07–M11 | `feat/mobile-ai-mode` | machine: accept ≥0.7, re-ask once, confirm after 2, undo, ask-again resets, skip, manual | M3, B5 |
-
-### Web
-| ID | Task | Screens | Owner | Branch | Tests first | Depends |
-|---|---|---|---|---|---|---|
-| ☐ W1 | App shell (sidebar, header, workspace label), login, protected routes, API client | W01, W02 chrome | Mihir | `feat/web-shell-auth` | login error shown; redirect when unauthenticated | S0.3 |
-| ☐ W2 | Surveys list + builder + publish dialog + version history | W02, W03, W04 | Mihir | `feat/web-builder` | rule row only lists earlier questions; dependent card indented; publish requires a name; read-only when published | W1, B3 |
-| ☐ W3 | Results dashboard: KPIs, chart cards, filters, responses table + drawer, Export CSV | W05 | Ravi | `feat/web-results` | data mapping per chart type; "Asked to x of y" note; source badges in drawer | W1, B6 |
-| ☐ W4 | AI Analysis panel | W06 | Ravi | `feat/web-ai-analysis` | renders sections from JSON; loading + error states; regenerate calls POST | W3, B7 |
-
-**Checkpoint:** the demo script in IMPLEMENTATION_PLAN passes, then a PR from `dev` to `main`, tag `v0.1-core`.
-
-## Phase 2: Wave 2 (mockup extras): only after the checkpoint
-
-| ID | Task | Owner | Branch |
-|---|---|---|---|
-| ☐ X1 | Surveyors page (W07): list, add with assignments, reset password, Requests tab | Mihir (web) · Ravi (API) | `feat/surveyors` |
-| ☐ X2 | Must-change-password (API, web screen, mobile screen) | Ravi (API+web) · Mihir (mobile) | `feat/change-password` |
-| ☐ X3 | Request access (W01 form + API) | Ravi | `feat/access-requests` |
-| ☐ X4 | ⌘K command palette + `/search` | Mihir | `feat/web-command-palette` |
-| ☐ X5 | Settings page + `/settings` + `/mobile/config` (confidence threshold) | Ravi | `feat/settings` |
-| ☐ X6 | Builder "Asked to ~x%" hints + publish diff | Mihir (web) · Ravi (API) | `feat/builder-insights` |
-| ☐ X7 | KPI week-over-week deltas | Ravi | `feat/results-deltas` |
-| ☐ X8 | Google SSO (fallback "coming soon") | Ravi | `feat/sso` |
-| ☐ X9 | Mobile dark mode | Mihir | `feat/mobile-dark` |
-
-## Phase 3: Demo hardening (both)
-| ID | Task | Owner |
+| Path | Owner | Notes |
 |---|---|---|
-| ☐ D1 | Seed ≈50 realistic responses so the charts look like the mockup | Ravi |
-| ☐ D2 | Run the demo script on a real phone, fix blockers | Mihir |
-| ☐ D3 | PR from `dev` to `main`, tag `v0.2-poc`, update README run steps | Ravi |
+| `backend/**` | **Ravi** | All API, models, services, seed, backend tests |
+| `docs/api-examples.json` | **Ravi** | The API contract samples frontends mock against |
+| `.github/**` (CI, CODEOWNERS) | **Ravi** | |
+| `mobile/**` | **Mihir** | The whole Expo app |
+| `web/**` (everything except below) | **Mihir** | Shell, routing, layout, sidebar, `api/client.ts`, auth/login, surveys, builder, surveyors, ⌘K, change-password |
+| `web/src/features/results/**` | **Ravi** | W05 results dashboard, KPI deltas |
+| `web/src/features/analysis/**` | **Ravi** | W06 AI Analysis |
+| `web/src/features/settings/**` | **Ravi** | Settings page |
+| `docs/PROJECT_CONTEXT.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/TASKS.md`, `README.md` | Ravi | Mihir suggests changes in PR comments |
 
-## Review checklist (Shreya)
-- [ ] Tests were written first and cover the "Tests first" column; CI green
-- [ ] Matches the mockup (layout, copy, colours) for the touched screens
-- [ ] No Gemini key or calls outside `backend/`
-- [ ] API change reflected in `docs/api-examples.json` / PROJECT_CONTEXT §9
-- [ ] TASKS.md status updated
+### Shared touch points (set up once, then frozen)
+1. **Web routes**: in W1, Mihir creates `web/src/app/routes.tsx` with **every** route, pointing at placeholder files he creates once inside Ravi's folders: `features/results/ResultsPage.tsx`, `features/analysis/AnalysisPanel.tsx`, `features/settings/SettingsPage.tsx`. After that, Ravi owns those files and Mihir never touches them.
+2. **Web dependencies + shadcn components**: S0.3 installs **all** packages and shadcn components up front (button, card, input, label, select, checkbox, switch, radio-group, badge, table, tabs, dialog, sheet, dropdown-menu, command, chart, tooltip, skeleton, sonner, separator, avatar, textarea). Nobody runs `npm install <pkg>` or `shadcn add` in a feature PR. If one is missing, Mihir adds it in a tiny `chore/web-deps` PR.
+3. **Web API calls**: `web/src/api/client.ts` (fetch + JWT) belongs to Mihir. Ravi's calls go in `features/<his-feature>/api.ts` and import the client. They never edit it.
+4. **Backend contract**: frontends read `docs/api-examples.json` + `/docs`. API changes go through Ravi's PR only.
+5. **Lockfiles**: `package-lock.json` changes only in the owner's PRs (mobile → Mihir, web → Mihir's `chore/web-deps`).
+
+### Git habits
+- Branch from the latest `dev`: `git switch dev && git pull && git switch -c feat/<area>-<short>`.
+- Before opening a PR: `git fetch && git rebase origin/dev`, then run the tests.
+- Small PRs, squash merge, delete the branch after merging. Link the issue (`Closes #12`).
+
+## 2. Who does what
+
+### Ravi: backend + web results/analysis/settings + CI
+| ID | Task |
+|---|---|
+| S0.1 | Repo, branches, protection, invites |
+| S0.2 | Backend scaffold |
+| S0.5 | CI workflow + `docs/api-examples.json` |
+| B1–B7 | Models/seed · auth · surveys/versions · responses · AI interpret · results/CSV · AI analysis |
+| W3, W4 | Results dashboard (W05) · AI Analysis (W06) |
+| X1-API, X2-API, X3-API, X4-API, X6-API, X8-API | Backend for Wave 2 features |
+| X5 | Settings (API + web page + `/mobile/config`) |
+| X7 | KPI week-over-week deltas |
+| D1, D3 | Demo seed data · final release PR + tag |
+
+### Mihir: mobile + web admin
+| ID | Task |
+|---|---|
+| S0.3, S0.4 | Web scaffold (all deps + shadcn) · mobile scaffold |
+| M1–M4 | Mobile auth · survey start · question engine · AI mode |
+| W1, W2 | Web shell/auth/routes · surveys list + builder + publish |
+| X1-Web, X2-Web, X2-Mobile, X3-Web, X4-Web, X5-Mobile, X6-Web, X8-Web, X9 | Web/mobile UI for Wave 2 features |
+| D2 | Real-phone demo run + fixes |
+
+### How the two streams connect (no blocking)
+- Mihir builds against `docs/api-examples.json` (mock with MSW on web, a mock fetch on mobile) and switches to the real API when Ravi's issue is merged.
+- Ravi's web pages depend only on W1's routes and client, which merge early (W1 is first on Mihir's list after the scaffolds).
+
+## 3. Order of work
+
+| Phase | Ravi | Mihir |
+|---|---|---|
+| 0 · Setup | S0.1 → S0.2 → S0.5 | S0.3 → S0.4 |
+| 1 · Core | B1 → B2 → B3 → B4 → B5 → B6 → B7 → W3 → W4 | W1 → M1 → M2 → M3 → W2 → M4 |
+| ✔ Checkpoint | `dev` to `main` PR, tag `v0.1-core` | Demo script on a phone |
+| 2 · Extras | X1/X2/X3/X4/X6/X8-API → X5 → X7 | X1-Web → X2-Web/Mobile → X3-Web → X4-Web → X6-Web → X5-Mobile → X8-Web → X9 |
+| 3 · Hardening | D1 → D3 | D2 |
+
+## 4. Review checklist (Shreya)
+- [ ] Only files owned by the PR author are changed (see §1)
+- [ ] Tests were written first and cover the issue's "Tests first" list; CI green
+- [ ] Matches the mockup PNG for the touched screens (`docs/mockups/png/`)
+- [ ] No Gemini key or Gemini calls outside `backend/`
+- [ ] API change reflected in `docs/api-examples.json`
+- [ ] PR body has `Closes #<issue>`
