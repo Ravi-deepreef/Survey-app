@@ -12,7 +12,7 @@ USERNAME_RE = re.compile(r"^[a-z0-9._-]{1,64}$")
 class UserCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     username: str
-    password: str = Field(min_length=6, max_length=128)
+    password: str = Field(min_length=8, max_length=128)
     region: str | None = Field(default=None, max_length=255)
     survey_ids: list[int] = Field(default_factory=list)
     must_change_password: bool = True

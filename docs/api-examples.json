@@ -626,7 +626,7 @@
     ]
   },
   "GET /api/mobile/config": {
-    "auth": "surveyor",
+    "auth": "any",
     "description": "NOT in PROJECT_CONTEXT §9; from IMPLEMENTATION_PLAN X5. Settings the mobile app needs for AI mode.",
     "request": null,
     "response": {
@@ -653,7 +653,7 @@
   },
   "GET /api/search": {
     "auth": "admin",
-    "description": "⌘K command palette search over surveys (title/code) and surveyors (name/username). Max 5 of each.",
+    "description": "⌘K command palette search over surveys (title/code) and surveyors (name/username). Max 5 of each. Empty/blank q returns empty lists (no 422). Max 5 of each.",
     "query": {
       "q": "an"
     },
@@ -2442,7 +2442,7 @@
   },
   "GET /api/versions/{id}/diff": {
     "auth": "admin",
-    "description": "Changes in a draft compared to the latest published version, matched by position (W04 'Changes since v1.0'). change is added|edited|removed|options_added.",
+    "description": "Changes in a draft compared to the latest published version, matched by position (W04 'Changes since v1.0'). change is added|edited|removed|options_added. `changes[].fields` lists edited fields (text,type,required,condition,section,correct_option_id,options); change may be added|edited|removed|options_added. `hints` = per draft question, share of submitted responses on the latest published version that were asked it (matched by position); empty when no responses. 409 if the version is not a draft.",
     "path_example": "/api/versions/2/diff",
     "request": null,
     "response": {
@@ -2457,7 +2457,8 @@
           "added": 1,
           "edited": 0,
           "removed": 0,
-          "options_added": 1
+          "options_added": 1,
+          "options_removed": 0
         },
         "changes": [
           {
@@ -2469,13 +2470,35 @@
                 "id": "q6_pesticides",
                 "label": "Pesticides"
               }
-            ]
+            ],
+            "question_id": null,
+            "fields": [],
+            "removed_options": []
           },
           {
             "position": 9,
             "change": "added",
             "question_text": "Has the loan in kind been fully repaid?",
-            "added_options": []
+            "added_options": [],
+            "question_id": null,
+            "fields": [],
+            "removed_options": []
+          }
+        ],
+        "hints": [
+          {
+            "position": 1,
+            "question_id": 9,
+            "asked_pct": 100.0,
+            "n_asked": 248,
+            "n_total": 248
+          },
+          {
+            "position": 2,
+            "question_id": 10,
+            "asked_pct": 64.1,
+            "n_asked": 159,
+            "n_total": 248
           }
         ]
       }

@@ -234,3 +234,12 @@ def test_reset_password_unknown_user_404(client, admin_headers):
     res = client.post("/api/users/9999/reset-password", headers=admin_headers)
     assert res.status_code == 404
     assert res.json()["detail"] == "User not found"
+
+
+def test_create_surveyor_password_minimum_matches_change_password(client, admin_headers):
+    res = client.post(
+        "/api/users",
+        headers=admin_headers,
+        json={"name": "Short Pass", "username": "short.pass", "password": "abc1234", "region": "Puri"},
+    )
+    assert res.status_code == 422
