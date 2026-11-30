@@ -1,0 +1,263 @@
+{
+ "v": 3,
+ "attachments": {},
+ "boards": {
+  "Artboard-wl7y.dc.html": {
+   "h": 600,
+   "handmade": true,
+   "page": "page-x3ggoq",
+   "title": "Artboard 1",
+   "w": 800,
+   "x": 0,
+   "y": 0
+  },
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 393,
+   "h": 852,
+   "title": "M01 · Login",
+   "radius": 44,
+   "page": "page-1"
+  },
+  "M02-select-survey.dc.html": {
+   "x": 473,
+   "y": 0,
+   "w": 393,
+   "h": 852,
+   "title": "M02 · Select survey",
+   "radius": 44,
+   "page": "page-1"
+  },
+  "M03-respondent.dc.html": {
+   "x": 946,
+   "y": 0,
+   "w": 393,
+   "h": 852,
+   "title": "M03 · Respondent details",
+   "radius": 44,
+   "page": "page-1"
+  },
+  "M04-question-multi.dc.html": {
+   "x": 1419,
+   "y": 0,
+   "w": 393,
+   "h": 852,
+   "title": "M04 · Question – multiple choice",
+   "radius": 44,
+   "page": "page-1"
+  },
+  "M04-question-multi-dark.dc.html": {
+   "x": 1892,
+   "y": 0,
+   "w": 393,
+   "h": 852,
+   "title": "M04 · Question – dark mode",
+   "radius": 44,
+   "page": "page-1"
+  },
+  "M05-question-single.dc.html": {
+   "x": 2365,
+   "y": 0,
+   "w": 393,
+   "h": 852,
+   "title": "M05 · Question – single choice",
+   "radius": 44,
+   "page": "page-1"
+  },
+  "M06-drawer.dc.html": {
+   "x": 2838,
+   "y": 0,
+   "w": 393,
+   "h": 852,
+   "title": "M06 · Question drawer",
+   "radius": 44,
+   "page": "page-1"
+  },
+  "M07-ai-speaking.dc.html": {
+   "x": 0,
+   "y": 972,
+   "w": 393,
+   "h": 852,
+   "title": "M07 · AI mode – speaking",
+   "radius": 44,
+   "page": "page-1"
+  },
+  "M08-ai-listening.dc.html": {
+   "x": 473,
+   "y": 972,
+   "w": 393,
+   "h": 852,
+   "title": "M08 · AI mode – listening",
+   "radius": 44,
+   "page": "page-1"
+  },
+  "M09-ai-captured.dc.html": {
+   "x": 946,
+   "y": 972,
+   "w": 393,
+   "h": 852,
+   "title": "M09 · AI mode – answer captured",
+   "radius": 44,
+   "page": "page-1"
+  },
+  "M10-ai-reask.dc.html": {
+   "x": 1419,
+   "y": 972,
+   "w": 393,
+   "h": 852,
+   "title": "M10 · AI mode – re-ask",
+   "radius": 44,
+   "page": "page-1"
+  },
+  "M11-ai-confirm.dc.html": {
+   "x": 1892,
+   "y": 972,
+   "w": 393,
+   "h": 852,
+   "title": "M11 · AI mode – surveyor confirmation",
+   "radius": 44,
+   "page": "page-1"
+  },
+  "M12-review.dc.html": {
+   "x": 2365,
+   "y": 972,
+   "w": 393,
+   "h": 852,
+   "title": "M12 · Review & submit",
+   "radius": 44,
+   "page": "page-1"
+  },
+  "M13-success.dc.html": {
+   "x": 2838,
+   "y": 972,
+   "w": 393,
+   "h": 852,
+   "title": "M13 · Success",
+   "radius": 44,
+   "page": "page-1"
+  },
+  "W01-admin-login.dc.html": {
+   "x": 0,
+   "y": 2424,
+   "w": 1440,
+   "h": 900,
+   "title": "W01 · Admin login",
+   "expand": "fill",
+   "page": "page-1"
+  },
+  "W02-surveys.dc.html": {
+   "x": 1520,
+   "y": 2424,
+   "w": 1440,
+   "h": 900,
+   "title": "W02 · Surveys",
+   "expand": "fill",
+   "page": "page-1"
+  },
+  "W03-builder.dc.html": {
+   "x": 3040,
+   "y": 2424,
+   "w": 1440,
+   "h": 1400,
+   "title": "W03 · Survey builder",
+   "expand": "fill",
+   "page": "page-1"
+  },
+  "W04-publish.dc.html": {
+   "x": 4560,
+   "y": 2424,
+   "w": 1440,
+   "h": 900,
+   "title": "W04 · Publish dialog & versions",
+   "expand": "fill",
+   "page": "page-1"
+  },
+  "W05-results.dc.html": {
+   "x": 0,
+   "y": 3944,
+   "w": 1440,
+   "h": 2300,
+   "title": "W05 · Results dashboard",
+   "expand": "fill",
+   "page": "page-1"
+  },
+  "W06-ai-analysis.dc.html": {
+   "x": 1520,
+   "y": 3944,
+   "w": 1440,
+   "h": 1100,
+   "title": "W06 · AI Analysis",
+   "expand": "fill",
+   "page": "page-1"
+  },
+  "W07-surveyors.dc.html": {
+   "x": 3040,
+   "y": 3944,
+   "w": 1440,
+   "h": 900,
+   "title": "W07 · Surveyors",
+   "expand": "fill",
+   "page": "page-1"
+  }
+ },
+ "createdOnFiles": {
+  "at": "2026-11-30T10:17:40.990Z",
+  "v": 1
+ },
+ "designSystems": [],
+ "launch": {},
+ "notes": {
+  "mobileTitle": {
+   "x": 0,
+   "y": -300,
+   "text": "Mobile app",
+   "kind": "title1",
+   "maxW": 3231,
+   "page": "page-1"
+  },
+  "webTitle": {
+   "x": 0,
+   "y": 2124,
+   "text": "Web app",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "page-1"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "M02-select-survey.dc.html",
+  "M03-respondent.dc.html",
+  "M04-question-multi.dc.html",
+  "M04-question-multi-dark.dc.html",
+  "M05-question-single.dc.html",
+  "M06-drawer.dc.html",
+  "M07-ai-speaking.dc.html",
+  "M08-ai-listening.dc.html",
+  "M09-ai-captured.dc.html",
+  "M10-ai-reask.dc.html",
+  "M11-ai-confirm.dc.html",
+  "M12-review.dc.html",
+  "M13-success.dc.html",
+  "W01-admin-login.dc.html",
+  "W02-surveys.dc.html",
+  "W03-builder.dc.html",
+  "W04-publish.dc.html",
+  "W05-results.dc.html",
+  "W06-ai-analysis.dc.html",
+  "W07-surveyors.dc.html",
+  "Artboard-wl7y.dc.html"
+ ],
+ "pages": [
+  {
+   "id": "page-1",
+   "name": "Page 1"
+  },
+  {
+   "id": "page-x3ggoq",
+   "name": "Page 2"
+  }
+ ],
+ "title": "Design"
+}

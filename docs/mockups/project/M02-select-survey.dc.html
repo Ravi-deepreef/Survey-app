@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Survey-app · Select survey</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#4F46E5}a:hover{color:#4338CA}
+</style>
+</helmet>
+<div style="width:393px;height:852px;overflow:hidden;position:relative;box-sizing:border-box;background:#F8FAFC;font-family:Inter,system-ui,sans-serif;color:#18181B">
+
+  <div style="padding:24px 20px 0;box-sizing:border-box">
+    <header style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px">
+      <div>
+        <h1 style="margin:0;font-size:24px;line-height:32px;font-weight:600;letter-spacing:-0.01em;color:#18181B">Hi Anita</h1>
+        <p style="margin:4px 0 0;font-size:16px;line-height:24px;color:#52525B">Choose a survey to start</p>
+      </div>
+      <button type="button" aria-label="Account: Anita Sharma" style="flex:none;width:48px;height:48px;margin:-4px -4px 0 0;border:0;background:transparent;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer">
+        <span aria-hidden="true" style="width:40px;height:40px;border-radius:999px;background:#E0E7FF;color:#3730A3;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px #FFFFFF, 0 0 0 3px #E4E4E7">AS</span>
+      </button>
+    </header>
+
+    <form style="margin-top:24px">
+      <label for="survey-code" style="display:block;font-size:14px;line-height:20px;font-weight:500;color:#3F3F46">Enter survey code</label>
+      <div style="position:relative;margin-top:8px">
+        <input id="survey-code" type="text" value="SRV-NAB1" autocapitalize="characters" spellcheck="false" style="width:100%;height:64px;box-sizing:border-box;padding:0 56px 0 19px;border:2px solid #4F46E5;border-radius:12px;background:#FFFFFF;font-family:ui-monospace,'JetBrains Mono',Menlo,monospace;font-size:22px;font-weight:600;letter-spacing:0.08em;color:#18181B;outline:none;box-shadow:0 0 0 4px rgba(79,70,229,.15)">
+        <button type="button" aria-label="Clear code" style="position:absolute;right:8px;top:8px;width:48px;height:48px;border:0;border-radius:10px;background:transparent;color:#71717A;display:flex;align-items:center;justify-content:center;cursor:pointer">
+          <span aria-hidden="true" style="width:24px;height:24px;border-radius:999px;background:#F4F4F5;display:flex;align-items:center;justify-content:center">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+          </span>
+        </button>
+      </div>
+      <button type="submit" style="margin-top:12px;height:56px;width:100%;border:0;border-radius:14px;background:#4F46E5;color:#FFFFFF;font-family:Inter,system-ui,sans-serif;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:0 1px 2px rgba(79,70,229,.3), 0 8px 20px -6px rgba(79,70,229,.45)">
+        Continue
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+      </button>
+    </form>
+
+    <div role="separator" style="margin:16px 0;display:flex;align-items:center;gap:12px">
+      <span style="flex:1;height:1px;background:#E4E4E7"></span>
+      <span style="font-size:13px;line-height:18px;font-weight:500;color:#71717A">or</span>
+      <span style="flex:1;height:1px;background:#E4E4E7"></span>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <h2 id="active-label" style="margin:0;font-size:14px;line-height:20px;font-weight:600;color:#3F3F46">Active surveys</h2>
+      <span style="font-size:13px;line-height:18px;color:#71717A">3 available</span>
+    </div>
+
+    <div role="radiogroup" aria-labelledby="active-label" style="margin-top:12px;display:flex;flex-direction:column;gap:12px">
+
+      <label style="position:relative;display:block;padding:15px;border-radius:16px;border:2px solid #4F46E5;background:#EEF2FF;cursor:pointer;box-shadow:0 1px 2px rgba(79,70,229,.08), 0 6px 16px -4px rgba(79,70,229,.18)">
+        <input type="radio" name="survey" checked style="position:absolute;opacity:0;width:1px;height:1px;margin:0">
+        <span aria-hidden="true" style="position:absolute;top:14px;right:14px;width:24px;height:24px;border-radius:999px;background:#4F46E5;color:#FFFFFF;display:flex;align-items:center;justify-content:center">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+        </span>
+        <span style="display:block;padding-right:36px;font-size:16px;line-height:24px;font-weight:600;color:#18181B">NABARD – Financial Knowledge (Section XIII)</span>
+        <span style="margin-top:8px;display:flex;align-items:center;gap:6px">
+          <span style="height:22px;box-sizing:border-box;padding:0 7px;display:inline-flex;align-items:center;border-radius:6px;background:#FFFFFF;border:1px solid #C7D2FE;font-family:ui-monospace,'JetBrains Mono',Menlo,monospace;font-size:12px;font-weight:600;color:#3730A3">SRV-NAB1</span>
+          <span style="height:22px;box-sizing:border-box;padding:0 8px 0 6px;display:inline-flex;align-items:center;gap:4px;border-radius:999px;background:#FFFFFF;border:1px solid #C7D2FE;font-size:12px;font-weight:500;color:#3730A3">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" x2="6" y1="3" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg>
+            v1.0 – initial
+          </span>
+        </span>
+        <span style="margin-top:8px;display:flex;align-items:center;gap:12px;font-size:13px;line-height:18px;color:#3F3F46">
+          <span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h.01"></path><path d="M3 18h.01"></path><path d="M3 6h.01"></path><path d="M8 12h13"></path><path d="M8 18h13"></path><path d="M8 6h13"></path></svg>8 questions</span>
+          <span aria-hidden="true" style="width:3px;height:3px;border-radius:999px;background:#A1A1AA"></span>
+          <span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>~7 min</span>
+        </span>
+      </label>
+
+      <label style="position:relative;display:block;padding:16px;border-radius:16px;border:1px solid #E4E4E7;background:#FFFFFF;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.04), 0 4px 16px rgba(16,24,40,.06)">
+        <input type="radio" name="survey" style="position:absolute;opacity:0;width:1px;height:1px;margin:0">
+        <span aria-hidden="true" style="position:absolute;top:15px;right:15px;width:24px;height:24px;border-radius:999px;border:2px solid #D4D4D8;box-sizing:border-box;background:#FFFFFF"></span>
+        <span style="display:block;padding-right:36px;font-size:16px;line-height:24px;font-weight:600;color:#18181B">PMFBY Crop Insurance Awareness</span>
+        <span style="margin-top:8px;display:flex;align-items:center;gap:6px">
+          <span style="height:22px;box-sizing:border-box;padding:0 7px;display:inline-flex;align-items:center;border-radius:6px;background:#F4F4F5;border:1px solid #E4E4E7;font-family:ui-monospace,'JetBrains Mono',Menlo,monospace;font-size:12px;font-weight:600;color:#3F3F46">SRV-PMF2</span>
+          <span style="height:22px;box-sizing:border-box;padding:0 8px 0 6px;display:inline-flex;align-items:center;gap:4px;border-radius:999px;background:#FFFFFF;border:1px solid #E4E4E7;font-size:12px;font-weight:500;color:#3F3F46">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" x2="6" y1="3" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg>
+            v2.1 – revised premium Qs
+          </span>
+        </span>
+        <span style="margin-top:8px;display:flex;align-items:center;gap:12px;font-size:13px;line-height:18px;color:#52525B">
+          <span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h.01"></path><path d="M3 18h.01"></path><path d="M3 6h.01"></path><path d="M8 12h13"></path><path d="M8 18h13"></path><path d="M8 6h13"></path></svg>12 questions</span>
+          <span aria-hidden="true" style="width:3px;height:3px;border-radius:999px;background:#A1A1AA"></span>
+          <span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>~10 min</span>
+        </span>
+      </label>
+
+      <label style="position:relative;display:block;padding:16px;border-radius:16px;border:1px solid #E4E4E7;background:#FFFFFF;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.04), 0 4px 16px rgba(16,24,40,.06)">
+        <input type="radio" name="survey" style="position:absolute;opacity:0;width:1px;height:1px;margin:0">
+        <span aria-hidden="true" style="position:absolute;top:15px;right:15px;width:24px;height:24px;border-radius:999px;border:2px solid #D4D4D8;box-sizing:border-box;background:#FFFFFF"></span>
+        <span style="display:block;padding-right:36px;font-size:16px;line-height:24px;font-weight:600;color:#18181B">Digital Payments Adoption (UPI)</span>
+        <span style="margin-top:8px;display:flex;align-items:center;gap:6px">
+          <span style="height:22px;box-sizing:border-box;padding:0 7px;display:inline-flex;align-items:center;border-radius:6px;background:#F4F4F5;border:1px solid #E4E4E7;font-family:ui-monospace,'JetBrains Mono',Menlo,monospace;font-size:12px;font-weight:600;color:#3F3F46">SRV-UPI5</span>
+          <span style="height:22px;box-sizing:border-box;padding:0 8px 0 6px;display:inline-flex;align-items:center;gap:4px;border-radius:999px;background:#FFFFFF;border:1px solid #E4E4E7;font-size:12px;font-weight:500;color:#3F3F46">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" x2="6" y1="3" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg>
+            v1.0 – initial
+          </span>
+        </span>
+        <span style="margin-top:8px;display:flex;align-items:center;gap:12px;font-size:13px;line-height:18px;color:#52525B">
+          <span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h.01"></path><path d="M3 18h.01"></path><path d="M3 6h.01"></path><path d="M8 12h13"></path><path d="M8 18h13"></path><path d="M8 6h13"></path></svg>10 questions</span>
+          <span aria-hidden="true" style="width:3px;height:3px;border-radius:999px;background:#A1A1AA"></span>
+          <span style="display:inline-flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>~8 min</span>
+        </span>
+      </label>
+    </div>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;padding:16px 20px 28px;background:#FFFFFF;border-top:1px solid #E4E4E7;box-sizing:border-box">
+    <button type="button" style="height:56px;width:100%;border:0;border-radius:14px;background:#4F46E5;color:#FFFFFF;font-family:Inter,system-ui,sans-serif;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:0 1px 2px rgba(79,70,229,.3), 0 8px 20px -6px rgba(79,70,229,.45)">
+      Start with <span style="font-family:ui-monospace,'JetBrains Mono',Menlo,monospace;font-size:16px;letter-spacing:0.02em">SRV-NAB1</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
+    </button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":393,"height":852}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

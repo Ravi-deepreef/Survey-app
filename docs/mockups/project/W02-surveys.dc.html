@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Survey-app · Surveys</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#4F46E5}a:hover{color:#4338CA}
+</style>
+</helmet>
+<div style="min-height:900px;width:100%;background:#F8FAFC;display:flex;flex-wrap:wrap;font-family:Inter,system-ui,sans-serif;color:#18181B;box-sizing:border-box;">
+
+  <!-- Sidebar -->
+  <aside style="flex:1 1 248px;max-width:248px;box-sizing:border-box;background:#FFFFFF;border-right:1px solid #E4E4E7;padding:20px 16px;display:flex;flex-direction:column;gap:20px;">
+    <div style="display:flex;align-items:center;gap:10px;padding:0 4px;">
+      <div style="width:32px;height:32px;border-radius:9px;background:#4F46E5;display:flex;align-items:center;justify-content:center;color:#FFFFFF;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="m9 14 2 2 4-4"></path></svg>
+      </div>
+      <span style="font-size:17px;font-weight:700;color:#18181B;letter-spacing:-0.02em;">Survey-app</span>
+    </div>
+    <button type="button" aria-label="Switch workspace" style="display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;background:#FFFFFF;border:1px solid #E4E4E7;border-radius:12px;cursor:pointer;text-align:left;font-family:inherit;box-shadow:0 1px 2px rgba(16,24,40,.04);">
+      <span style="width:28px;height:28px;flex:none;border-radius:8px;background:#EEF2FF;color:#3730A3;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;">NF</span>
+      <span style="flex:1;min-width:0;display:flex;flex-direction:column;">
+        <span style="font-size:13px;line-height:18px;font-weight:600;color:#18181B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">NABARD Field Pilot</span>
+        <span style="font-size:12px;line-height:16px;color:#71717A;">Odisha</span>
+      </span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#71717A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"></path><path d="m7 9 5-5 5 5"></path></svg>
+    </button>
+    <nav aria-label="Main" style="display:flex;flex-direction:column;gap:4px;">
+      <span style="font-size:12px;line-height:16px;font-weight:600;color:#71717A;letter-spacing:.04em;text-transform:uppercase;padding:0 10px 6px;">Workspace</span>
+      <a href="#" aria-current="page" style="height:40px;border-radius:10px;padding:0 10px;display:flex;align-items:center;gap:10px;background:#EEF2FF;color:#3730A3;font-size:14px;font-weight:600;text-decoration:none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="M12 11h4"></path><path d="M12 16h4"></path><path d="M8 11h.01"></path><path d="M8 16h.01"></path></svg>
+        Surveys
+        <span style="margin-left:auto;font-size:12px;font-weight:600;color:#3730A3;background:#FFFFFF;border:1px solid #C7D2FE;border-radius:999px;padding:0 7px;line-height:18px;">6</span>
+      </a>
+      <a href="#" style="height:40px;border-radius:10px;padding:0 10px;display:flex;align-items:center;gap:10px;color:#3F3F46;font-size:14px;font-weight:500;text-decoration:none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        Surveyors
+      </a>
+      <a href="#" style="height:40px;border-radius:10px;padding:0 10px;display:flex;align-items:center;gap:10px;color:#3F3F46;font-size:14px;font-weight:500;text-decoration:none;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg>
+        Results
+      </a>
+    </nav>
+    <div style="flex:1;"></div>
+    <div style="display:flex;flex-direction:column;gap:2px;border-top:1px solid #F4F4F5;padding-top:12px;">
+      <a href="#" style="height:36px;border-radius:10px;padding:0 10px;display:flex;align-items:center;gap:10px;color:#52525B;font-size:13px;font-weight:500;text-decoration:none;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg>
+        Help &amp; docs
+      </a>
+      <a href="#" style="height:36px;border-radius:10px;padding:0 10px;display:flex;align-items:center;gap:10px;color:#52525B;font-size:13px;font-weight:500;text-decoration:none;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+        Settings
+      </a>
+    </div>
+  </aside>
+
+  <!-- Content -->
+  <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;">
+    <header style="height:64px;box-sizing:border-box;background:#FFFFFF;border-bottom:1px solid #E4E4E7;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 32px;">
+      <nav aria-label="Breadcrumb" style="display:flex;align-items:center;gap:8px;font-size:14px;line-height:20px;min-width:0;">
+        <a href="#" style="color:#52525B;text-decoration:none;white-space:nowrap;">NABARD Field Pilot</a>
+        <span aria-hidden="true" style="color:#D4D4D8;">/</span>
+        <span style="color:#18181B;font-weight:500;">Surveys</span>
+      </nav>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <label style="width:240px;height:36px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:0 6px 0 10px;border:1px solid #E4E4E7;border-radius:10px;background:#FAFAFA;color:#71717A;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+          <input type="search" aria-label="Search workspace" placeholder="Search…" style="flex:1;min-width:0;border:0;background:transparent;outline:none;font-family:inherit;font-size:14px;color:#18181B;">
+          <kbd style="font-family:inherit;font-size:12px;font-weight:500;color:#52525B;background:#FFFFFF;border:1px solid #E4E4E7;border-radius:6px;padding:1px 6px;">⌘K</kbd>
+        </label>
+        <button type="button" aria-label="Notifications" style="position:relative;width:36px;height:36px;border:1px solid #E4E4E7;border-radius:10px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;color:#3F3F46;cursor:pointer;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+          <span style="position:absolute;top:7px;right:8px;width:7px;height:7px;border-radius:999px;background:#4F46E5;box-shadow:0 0 0 2px #FFFFFF;"></span>
+        </button>
+        <span aria-hidden="true" style="width:1px;height:24px;background:#E4E4E7;"></span>
+        <button type="button" aria-label="Account menu" style="display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:4px 6px;border-radius:10px;font-family:inherit;cursor:pointer;text-align:left;">
+          <span style="width:32px;height:32px;border-radius:999px;background:#E0E7FF;color:#3730A3;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;">MP</span>
+          <span style="display:flex;flex-direction:column;">
+            <span style="font-size:14px;line-height:18px;font-weight:500;color:#18181B;">Mihir Pandey</span>
+            <span style="font-size:12px;line-height:16px;color:#71717A;">Admin</span>
+          </span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#71717A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    <main style="padding:32px;max-width:1280px;width:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:24px;">
+      <!-- Page header -->
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <h1 style="margin:0;font-size:24px;line-height:32px;font-weight:600;letter-spacing:-0.01em;color:#18181B;">Surveys</h1>
+          <p style="margin:0;font-size:14px;line-height:20px;color:#52525B;">Create, version and publish surveys for your field teams.</p>
+        </div>
+        <button type="button" style="height:40px;padding:0 16px 0 12px;border:0;border-radius:10px;background:#4F46E5;color:#FFFFFF;font-family:inherit;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;cursor:pointer;box-shadow:0 1px 2px rgba(79,70,229,.3), 0 8px 20px -6px rgba(79,70,229,.45);">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+          New survey
+        </button>
+      </div>
+
+      <!-- Toolbar -->
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <label style="flex:0 1 320px;height:36px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid #E4E4E7;border-radius:10px;background:#FFFFFF;color:#71717A;box-shadow:0 1px 2px rgba(16,24,40,.04);">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+          <input type="search" aria-label="Search surveys" placeholder="Search by title or code" style="flex:1;min-width:0;border:0;background:transparent;outline:none;font-family:inherit;font-size:14px;color:#18181B;">
+        </label>
+        <div role="tablist" aria-label="Filter by status" style="display:flex;align-items:center;gap:2px;padding:3px;background:#F4F4F5;border-radius:10px;">
+          <button type="button" role="tab" aria-selected="true" style="height:30px;padding:0 12px;border:0;border-radius:8px;background:#FFFFFF;box-shadow:0 1px 2px rgba(16,24,40,.08), 0 1px 3px rgba(16,24,40,.06);font-family:inherit;font-size:13px;font-weight:600;color:#18181B;display:flex;align-items:center;gap:6px;cursor:pointer;">All <span style="font-size:12px;font-weight:600;color:#52525B;font-variant-numeric:tabular-nums;">6</span></button>
+          <button type="button" role="tab" aria-selected="false" style="height:30px;padding:0 12px;border:0;border-radius:8px;background:transparent;font-family:inherit;font-size:13px;font-weight:500;color:#52525B;display:flex;align-items:center;gap:6px;cursor:pointer;">Active <span style="font-size:12px;color:#71717A;font-variant-numeric:tabular-nums;">3</span></button>
+          <button type="button" role="tab" aria-selected="false" style="height:30px;padding:0 12px;border:0;border-radius:8px;background:transparent;font-family:inherit;font-size:13px;font-weight:500;color:#52525B;display:flex;align-items:center;gap:6px;cursor:pointer;">Draft <span style="font-size:12px;color:#71717A;font-variant-numeric:tabular-nums;">2</span></button>
+          <button type="button" role="tab" aria-selected="false" style="height:30px;padding:0 12px;border:0;border-radius:8px;background:transparent;font-family:inherit;font-size:13px;font-weight:500;color:#52525B;display:flex;align-items:center;gap:6px;cursor:pointer;">Closed <span style="font-size:12px;color:#71717A;font-variant-numeric:tabular-nums;">1</span></button>
+        </div>
+        <div style="flex:1;"></div>
+        <button type="button" style="height:36px;padding:0 12px;border:1px solid #E4E4E7;border-radius:10px;background:#FFFFFF;font-family:inherit;font-size:13px;font-weight:500;color:#3F3F46;display:flex;align-items:center;gap:8px;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.04);">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+          Filter
+        </button>
+        <button type="button" style="height:36px;padding:0 12px;border:1px solid #E4E4E7;border-radius:10px;background:#FFFFFF;font-family:inherit;font-size:13px;font-weight:500;color:#3F3F46;display:flex;align-items:center;gap:8px;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.04);">
+          Sort: Last updated
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#71717A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+        </button>
+      </div>
+
+      <!-- Table card -->
+      <div style="background:#FFFFFF;border:1px solid #E4E4E7;border-radius:16px;box-shadow:0 1px 2px rgba(16,24,40,.04), 0 4px 16px rgba(16,24,40,.06);overflow:hidden;">
+        <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:14px;line-height:20px;min-width:880px;">
+          <thead>
+            <tr style="height:40px;background:#FAFAFA;border-bottom:1px solid #E4E4E7;">
+              <th scope="col" style="text-align:left;padding:0 16px 0 24px;font-size:12px;font-weight:600;color:#52525B;letter-spacing:.02em;text-transform:uppercase;">Title</th>
+              <th scope="col" style="text-align:left;padding:0 16px;font-size:12px;font-weight:600;color:#52525B;letter-spacing:.02em;text-transform:uppercase;">Code</th>
+              <th scope="col" style="text-align:left;padding:0 16px;font-size:12px;font-weight:600;color:#52525B;letter-spacing:.02em;text-transform:uppercase;">Status</th>
+              <th scope="col" style="text-align:left;padding:0 16px;font-size:12px;font-weight:600;color:#52525B;letter-spacing:.02em;text-transform:uppercase;">Latest version</th>
+              <th scope="col" style="text-align:right;padding:0 16px;font-size:12px;font-weight:600;color:#52525B;letter-spacing:.02em;text-transform:uppercase;">Responses</th>
+              <th scope="col" style="text-align:left;padding:0 16px;font-size:12px;font-weight:600;color:#52525B;letter-spacing:.02em;text-transform:uppercase;">Last updated</th>
+              <th scope="col" style="width:56px;padding:0 16px 0 0;"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Row 1 -->
+            <tr style="height:64px;border-bottom:1px solid #F4F4F5;background:#FFFFFF;">
+              <td style="padding:0 16px 0 24px;">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <span style="width:36px;height:36px;flex:none;border-radius:10px;background:#EEF2FF;border:1px solid #C7D2FE;color:#4F46E5;display:flex;align-items:center;justify-content:center;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="M12 11h4"></path><path d="M12 16h4"></path><path d="M8 11h.01"></path><path d="M8 16h.01"></path></svg>
+                  </span>
+                  <div style="display:flex;flex-direction:column;min-width:0;">
+                    <a href="#" style="font-weight:600;color:#18181B;text-decoration:none;">NABARD – Financial Knowledge (Section XIII)</a>
+                    <span style="font-size:12px;line-height:16px;font-weight:500;color:#71717A;">8 questions · updated by Mihir Pandey</span>
+                  </div>
+                </div>
+              </td>
+              <td style="padding:0 16px;"><span style="font-family:ui-monospace,'JetBrains Mono',Menlo,monospace;font-size:12px;font-weight:600;color:#3F3F46;background:#F4F4F5;border:1px solid #E4E4E7;border-radius:6px;padding:2px 6px;">SRV-NAB1</span></td>
+              <td style="padding:0 16px;"><span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;font-weight:600;color:#15803D;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:6px;padding:2px 8px;"><span style="width:6px;height:6px;border-radius:999px;background:#16A34A;"></span>Active</span></td>
+              <td style="padding:0 16px;color:#3F3F46;white-space:nowrap;">v1.0 – initial</td>
+              <td style="padding:0 16px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:#18181B;">248</td>
+              <td style="padding:0 16px;color:#52525B;white-space:nowrap;">Today, 9:41 AM</td>
+              <td style="padding:0 16px 0 0;text-align:right;"><button type="button" aria-label="Actions for NABARD – Financial Knowledge" style="width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#52525B;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg></button></td>
+            </tr>
+            <!-- Row 2 -->
+            <tr style="height:64px;border-bottom:1px solid #F4F4F5;background:#FFFFFF;">
+              <td style="padding:0 16px 0 24px;">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <span style="width:36px;height:36px;flex:none;border-radius:10px;background:#F4F4F5;border:1px solid #E4E4E7;color:#52525B;display:flex;align-items:center;justify-content:center;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="M12 11h4"></path><path d="M12 16h4"></path><path d="M8 11h.01"></path><path d="M8 16h.01"></path></svg>
+                  </span>
+                  <div style="display:flex;flex-direction:column;min-width:0;">
+                    <a href="#" style="font-weight:600;color:#18181B;text-decoration:none;">PMFBY Crop Insurance Awareness</a>
+                    <span style="font-size:12px;line-height:16px;font-weight:500;color:#71717A;">12 questions · updated by Mihir Pandey</span>
+                  </div>
+                </div>
+              </td>
+              <td style="padding:0 16px;"><span style="font-family:ui-monospace,'JetBrains Mono',Menlo,monospace;font-size:12px;font-weight:600;color:#3F3F46;background:#F4F4F5;border:1px solid #E4E4E7;border-radius:6px;padding:2px 6px;">SRV-PMF2</span></td>
+              <td style="padding:0 16px;"><span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;font-weight:600;color:#15803D;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:6px;padding:2px 8px;"><span style="width:6px;height:6px;border-radius:999px;background:#16A34A;"></span>Active</span></td>
+              <td style="padding:0 16px;color:#3F3F46;white-space:nowrap;">v2.1 – revised premium Qs</td>
+              <td style="padding:0 16px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:#18181B;">412</td>
+              <td style="padding:0 16px;color:#52525B;white-space:nowrap;">Fri, 27 Nov</td>
+              <td style="padding:0 16px 0 0;text-align:right;"><button type="button" aria-label="Actions for PMFBY Crop Insurance Awareness" style="width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#52525B;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg></button></td>
+            </tr>
+            <!-- Row 3 -->
+            <tr style="height:64px;border-bottom:1px solid #F4F4F5;background:#FFFFFF;">
+              <td style="padding:0 16px 0 24px;">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <span style="width:36px;height:36px;flex:none;border-radius:10px;background:#F4F4F5;border:1px solid #E4E4E7;color:#52525B;display:flex;align-items:center;justify-content:center;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="M12 11h4"></path><path d="M12 16h4"></path><path d="M8 11h.01"></path><path d="M8 16h.01"></path></svg>
+                  </span>
+                  <div style="display:flex;flex-direction:column;min-width:0;">
+                    <a href="#" style="font-weight:600;color:#18181B;text-decoration:none;">Kisan Credit Card Uptake – Kharif 2026</a>
+                    <span style="font-size:12px;line-height:16px;font-weight:500;color:#71717A;">15 questions · updated by Mihir Pandey</span>
+                  </div>
+                </div>
+              </td>
+              <td style="padding:0 16px;"><span style="font-family:ui-monospace,'JetBrains Mono',Menlo,monospace;font-size:12px;font-weight:600;color:#3F3F46;background:#F4F4F5;border:1px solid #E4E4E7;border-radius:6px;padding:2px 6px;">SRV-KCC4</span></td>
+              <td style="padding:0 16px;"><span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;line-height:16px;font-weight:600;color:#475569;background:#F1F5F9;border:1px solid #E2E8F0;border-radius:6px;padding:2px 8px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>Closed</span></td>
+              <td style="padding:0 16px;color:#3F3F46;white-space:nowrap;">v1.2 – final</td>
+              <td style="padding:0 16px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:#18181B;">1,036</td>
+              <td style="padding:0 16px;color:#52525B;white-space:nowrap;">14 Oct 2026</td>
+              <td style="padding:0 16px 0 0;text-align:right;"><button type="button" aria-label="Actions for Kisan Credit Card Uptake" style="width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#52525B;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg></button></td>
+            </tr>
+            <!-- Row 4 -->
+            <tr style="height:64px;border-bottom:1px solid #F4F4F5;background:#FFFFFF;">
+              <td style="padding:0 16px 0 24px;">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <span style="width:36px;height:36px;flex:none;border-radius:10px;background:#F4F4F5;border:1px solid #E4E4E7;color:#52525B;display:flex;align-items:center;justify-content:center;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="M12 11h4"></path><path d="M12 16h4"></path><path d="M8 11h.01"></path><path d="M8 16h.01"></path></svg>
+                  </span>
+                  <div style="display:flex;flex-direction:column;min-width:0;">
+                    <a href="#" style="font-weight:600;color:#18181B;text-decoration:none;">Digital Payments Adoption (UPI)</a>
+                    <span style="font-size:12px;line-height:16px;font-weight:500;color:#71717A;">10 questions · updated by Mihir Pandey</span>
+                  </div>
+                </div>
+              </td>
+              <td style="padding:0 16px;"><span style="font-family:ui-monospace,'JetBrains Mono',Menlo,monospace;font-size:12px;font-weight:600;color:#3F3F46;background:#F4F4F5;border:1px solid #E4E4E7;border-radius:6px;padding:2px 6px;">SRV-UPI5</span></td>
+              <td style="padding:0 16px;"><span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;font-weight:600;color:#15803D;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:6px;padding:2px 8px;"><span style="width:6px;height:6px;border-radius:999px;background:#16A34A;"></span>Active</span></td>
+              <td style="padding:0 16px;color:#3F3F46;white-space:nowrap;">v1.0 – initial</td>
+              <td style="padding:0 16px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600;color:#18181B;">87</td>
+              <td style="padding:0 16px;color:#52525B;white-space:nowrap;">Tue, 24 Nov</td>
+              <td style="padding:0 16px 0 0;text-align:right;"><button type="button" aria-label="Actions for Digital Payments Adoption" style="width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#52525B;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg></button></td>
+            </tr>
+            <!-- Row 5 -->
+            <tr style="height:64px;border-bottom:1px solid #F4F4F5;background:#FFFFFF;">
+              <td style="padding:0 16px 0 24px;">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <span style="width:36px;height:36px;flex:none;border-radius:10px;background:#FFFFFF;border:1px dashed #D4D4D8;color:#71717A;display:flex;align-items:center;justify-content:center;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path><path d="m15 5 4 4"></path></svg>
+                  </span>
+                  <div style="display:flex;flex-direction:column;min-width:0;">
+                    <a href="#" style="font-weight:600;color:#18181B;text-decoration:none;">SHG Credit Linkage Baseline</a>
+                    <span style="font-size:12px;line-height:16px;font-weight:500;color:#71717A;">9 questions · updated by Mihir Pandey</span>
+                  </div>
+                </div>
+              </td>
+              <td style="padding:0 16px;"><span style="font-family:ui-monospace,'JetBrains Mono',Menlo,monospace;font-size:12px;font-weight:600;color:#3F3F46;background:#F4F4F5;border:1px solid #E4E4E7;border-radius:6px;padding:2px 6px;">SRV-SHG3</span></td>
+              <td style="padding:0 16px;"><span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;font-weight:600;color:#3F3F46;background:#F4F4F5;border:1px solid #E4E4E7;border-radius:6px;padding:2px 8px;"><span style="width:6px;height:6px;border-radius:999px;background:#A1A1AA;"></span>Draft</span></td>
+              <td style="padding:0 16px;color:#3F3F46;white-space:nowrap;">v0.3 – draft</td>
+              <td style="padding:0 16px;text-align:right;font-variant-numeric:tabular-nums;color:#71717A;">0</td>
+              <td style="padding:0 16px;color:#52525B;white-space:nowrap;">Yesterday, 5:12 PM</td>
+              <td style="padding:0 16px 0 0;text-align:right;"><button type="button" aria-label="Actions for SHG Credit Linkage Baseline" style="width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#52525B;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg></button></td>
+            </tr>
+            <!-- Row 6 -->
+            <tr style="height:64px;background:#FFFFFF;">
+              <td style="padding:0 16px 0 24px;">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <span style="width:36px;height:36px;flex:none;border-radius:10px;background:#FFFFFF;border:1px dashed #D4D4D8;color:#71717A;display:flex;align-items:center;justify-content:center;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path><path d="m15 5 4 4"></path></svg>
+                  </span>
+                  <div style="display:flex;flex-direction:column;min-width:0;">
+                    <a href="#" style="font-weight:600;color:#18181B;text-decoration:none;">Rural Household Savings Study</a>
+                    <span style="font-size:12px;line-height:16px;font-weight:500;color:#71717A;">3 questions · updated by Mihir Pandey</span>
+                  </div>
+                </div>
+              </td>
+              <td style="padding:0 16px;"><span style="font-family:ui-monospace,'JetBrains Mono',Menlo,monospace;font-size:12px;font-weight:600;color:#3F3F46;background:#F4F4F5;border:1px solid #E4E4E7;border-radius:6px;padding:2px 6px;">SRV-RHS6</span></td>
+              <td style="padding:0 16px;"><span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;font-weight:600;color:#3F3F46;background:#F4F4F5;border:1px solid #E4E4E7;border-radius:6px;padding:2px 8px;"><span style="width:6px;height:6px;border-radius:999px;background:#A1A1AA;"></span>Draft</span></td>
+              <td style="padding:0 16px;color:#71717A;white-space:nowrap;">— <span style="font-size:12px;">not published</span></td>
+              <td style="padding:0 16px;text-align:right;font-variant-numeric:tabular-nums;color:#71717A;">0</td>
+              <td style="padding:0 16px;color:#52525B;white-space:nowrap;">Wed, 18 Nov</td>
+              <td style="padding:0 16px 0 0;text-align:right;"><button type="button" aria-label="Actions for Rural Household Savings Study" style="width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#52525B;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg></button></td>
+            </tr>
+          </tbody>
+        </table>
+        </div>
+        <div style="height:52px;box-sizing:border-box;border-top:1px solid #E4E4E7;padding:0 16px 0 24px;display:flex;align-items:center;justify-content:space-between;background:#FFFFFF;">
+          <span style="font-size:13px;line-height:18px;color:#52525B;">Showing <strong style="font-weight:600;color:#18181B;">6</strong> of <strong style="font-weight:600;color:#18181B;">6</strong> surveys</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button type="button" disabled style="height:32px;padding:0 10px;border:1px solid #E4E4E7;border-radius:8px;background:#FFFFFF;font-family:inherit;font-size:13px;font-weight:500;color:#71717A;display:flex;align-items:center;gap:4px;opacity:.7;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>Previous
+            </button>
+            <button type="button" disabled style="height:32px;padding:0 10px;border:1px solid #E4E4E7;border-radius:8px;background:#FFFFFF;font-family:inherit;font-size:13px;font-weight:500;color:#71717A;display:flex;align-items:center;gap:4px;opacity:.7;">
+              Next<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <p style="margin:0;display:flex;align-items:center;gap:8px;font-size:13px;line-height:18px;color:#52525B;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#71717A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l4 2"></path></svg>
+        Published versions are locked. Responses always stay linked to the version they were collected on.
+      </p>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

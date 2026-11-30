@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Survey-app · AI mode – listening</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#4F46E5}a:hover{color:#4338CA}
+@keyframes ring{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.75);opacity:0}}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+@keyframes glow{0%,100%{opacity:.55;transform:scale(.95)}50%{opacity:.9;transform:scale(1.05)}}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes rec{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes level{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</helmet>
+<div style="width:393px;height:852px;overflow:hidden;position:relative;box-sizing:border-box;background:radial-gradient(120% 50% at 50% 36%, #FAF5FF 0%, #F8FAFC 60%);font-family:Inter,system-ui,sans-serif;color:#18181B">
+
+  <!-- Top bar -->
+  <div style="height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 8px;box-sizing:border-box">
+    <button aria-label="Open question list" style="width:48px;height:48px;border:0;background:transparent;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#18181B;cursor:pointer;padding:0">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg>
+    </button>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+      <span style="font-size:13px;line-height:18px;font-weight:600;color:#52525B">Q 1 of 8</span>
+      <div role="progressbar" aria-label="Survey progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="12.5" style="width:150px;height:4px;border-radius:999px;background:#E4E4E7;overflow:hidden"><div style="width:12.5%;height:100%;border-radius:999px;background:#4F46E5"></div></div>
+    </div>
+    <button aria-pressed="true" aria-label="AI mode, on" style="height:48px;border:0;background:transparent;padding:0;display:flex;align-items:center;cursor:pointer;font-family:Inter,system-ui,sans-serif">
+      <span style="display:flex;align-items:center;gap:6px;height:36px;padding:0 4px 0 10px;border-radius:999px;background:linear-gradient(135deg,#7C3AED 0%,#C026D3 100%);box-shadow:0 0 0 4px rgba(192,38,211,.12), 0 8px 24px rgba(124,58,237,.35);color:#FFFFFF;font-size:14px;font-weight:600">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path><path d="M20 3v4"></path><path d="M22 5h-4"></path></svg>
+        AI
+        <span style="position:relative;width:32px;height:20px;border-radius:999px;background:rgba(255,255,255,.3);margin-left:2px"><span style="position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:999px;background:#FFFFFF;box-shadow:0 1px 2px rgba(16,24,40,.25)"></span></span>
+      </span>
+    </button>
+  </div>
+
+  <div style="padding:12px 20px 0">
+    <!-- Status chip -->
+    <div role="status" style="display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 6px;border-radius:999px;background:#FAF5FF;border:1px solid #E9D5FF;box-sizing:border-box;color:#6D28D9;font-size:13px;line-height:18px;font-weight:600">
+      <span style="width:20px;height:20px;border-radius:999px;background:linear-gradient(135deg,#7C3AED 0%,#C026D3 100%);display:flex;align-items:center;justify-content:center;color:#FFFFFF">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" x2="12" y1="19" y2="22"></line></svg>
+      </span>
+      AI is listening
+    </div>
+
+    <p style="margin:12px 0 0;font-size:12px;line-height:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#52525B">Question 1</p>
+    <h1 style="margin:4px 0 0;font-size:20px;line-height:28px;font-weight:600;letter-spacing:-0.01em;color:#18181B">Have you been exposed to any financial awareness sessions in the past 3 years?</h1>
+
+    <!-- Mic orb -->
+    <div aria-hidden="true" style="position:relative;height:216px;margin-top:4px;display:flex;align-items:center;justify-content:center">
+      <span style="position:absolute;width:220px;height:220px;border-radius:999px;background:radial-gradient(closest-side, rgba(192,38,211,.22), rgba(124,58,237,.10) 60%, rgba(124,58,237,0) 100%);animation:glow 2.4s ease-in-out infinite"></span>
+      <span style="position:absolute;width:140px;height:140px;border-radius:999px;border:2px solid rgba(147,51,234,.55);animation:ring 2.4s cubic-bezier(.2,.6,.3,1) 0s infinite"></span>
+      <span style="position:absolute;width:140px;height:140px;border-radius:999px;border:2px solid rgba(192,38,211,.5);animation:ring 2.4s cubic-bezier(.2,.6,.3,1) .8s infinite"></span>
+      <span style="position:absolute;width:140px;height:140px;border-radius:999px;border:2px solid rgba(124,58,237,.45);animation:ring 2.4s cubic-bezier(.2,.6,.3,1) 1.6s infinite"></span>
+      <span style="position:relative;width:140px;height:140px;border-radius:999px;background:linear-gradient(135deg,#7C3AED 0%,#C026D3 100%);box-shadow:0 0 0 8px rgba(192,38,211,.10), 0 18px 40px -8px rgba(124,58,237,.55), inset 0 2px 0 rgba(255,255,255,.25), inset 0 -10px 24px rgba(76,29,149,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;animation:breathe 2.4s ease-in-out infinite;color:#FFFFFF">
+        <span style="position:absolute;top:10px;left:26px;width:60px;height:30px;border-radius:999px;background:radial-gradient(closest-side, rgba(255,255,255,.35), rgba(255,255,255,0));"></span>
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" x2="12" y1="19" y2="22"></line></svg>
+        <span style="display:flex;align-items:center;gap:3px;height:12px">
+          <span style="width:3px;height:12px;border-radius:999px;background:rgba(255,255,255,.9);animation:level .9s ease-in-out 0s infinite"></span>
+          <span style="width:3px;height:12px;border-radius:999px;background:rgba(255,255,255,.9);animation:level .9s ease-in-out .15s infinite"></span>
+          <span style="width:3px;height:12px;border-radius:999px;background:rgba(255,255,255,.9);animation:level .9s ease-in-out .3s infinite"></span>
+          <span style="width:3px;height:12px;border-radius:999px;background:rgba(255,255,255,.9);animation:level .9s ease-in-out .45s infinite"></span>
+          <span style="width:3px;height:12px;border-radius:999px;background:rgba(255,255,255,.9);animation:level .9s ease-in-out .6s infinite"></span>
+        </span>
+      </span>
+    </div>
+
+    <div style="text-align:center">
+      <h2 style="margin:0;font-size:20px;line-height:28px;font-weight:600;color:#18181B;letter-spacing:-0.01em">Listening… speak your answer</h2>
+      <p style="margin:2px 0 0;font-size:15px;line-height:22px;color:#52525B">Say <span style="font-weight:600;color:#3F3F46">Yes</span> or <span style="font-weight:600;color:#3F3F46">No</span></p>
+    </div>
+
+    <!-- Live transcript -->
+    <div aria-live="polite" style="margin-top:16px;background:#FFFFFF;border:1px solid #E9D5FF;border-radius:16px 16px 16px 6px;padding:12px 16px 14px;box-shadow:0 1px 2px rgba(16,24,40,.04), 0 8px 20px -8px rgba(124,58,237,.18)">
+      <div style="display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;font-weight:600;color:#6D28D9">
+        <span style="width:6px;height:6px;border-radius:999px;background:#C026D3;animation:rec 1.2s ease-in-out infinite"></span>
+        Live transcript
+      </div>
+      <p style="margin:6px 0 0;font-size:17px;line-height:24px;color:#18181B">yes, some NGO people came once<span aria-hidden="true" style="display:inline-block;width:2px;height:20px;margin-left:2px;vertical-align:-4px;border-radius:2px;background:#7C3AED;animation:blink 1s step-end infinite"></span></p>
+    </div>
+
+    <!-- Options, muted -->
+    <div aria-disabled="true" style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div style="min-height:52px;display:flex;align-items:center;gap:10px;padding:0 16px;border-radius:14px;border:1.5px dashed #D4D4D8;background:rgba(255,255,255,.6);box-sizing:border-box">
+        <span style="width:20px;height:20px;border-radius:999px;border:1.5px dashed #D4D4D8;box-sizing:border-box"></span>
+        <span style="font-size:17px;line-height:24px;font-weight:500;color:#52525B">Yes</span>
+      </div>
+      <div style="min-height:52px;display:flex;align-items:center;gap:10px;padding:0 16px;border-radius:14px;border:1.5px dashed #D4D4D8;background:rgba(255,255,255,.6);box-sizing:border-box">
+        <span style="width:20px;height:20px;border-radius:999px;border:1.5px dashed #D4D4D8;box-sizing:border-box"></span>
+        <span style="font-size:17px;line-height:24px;font-weight:500;color:#52525B">No</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom bar -->
+  <div style="position:absolute;left:0;right:0;bottom:0;padding:16px 20px 28px;background:#FFFFFF;border-top:1px solid #E4E4E7;display:flex;align-items:center;gap:12px">
+    <div role="timer" aria-label="Recording time 4 seconds" style="height:56px;padding:0 16px;border-radius:14px;background:#F4F4F5;display:flex;align-items:center;gap:8px;box-sizing:border-box">
+      <span style="width:8px;height:8px;border-radius:999px;background:#DC2626;animation:rec 1.2s ease-in-out infinite"></span>
+      <span style="font-size:17px;line-height:24px;font-weight:600;color:#18181B;font-variant-numeric:tabular-nums">0:04</span>
+    </div>
+    <button style="flex:1;height:56px;border:0;border-radius:14px;background:#18181B;color:#FFFFFF;font-family:Inter,system-ui,sans-serif;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;box-shadow:0 1px 2px rgba(9,9,11,.2), 0 8px 20px -6px rgba(9,9,11,.35)">
+      <span style="width:24px;height:24px;border-radius:7px;background:#DC2626;display:flex;align-items:center;justify-content:center">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"></rect></svg>
+      </span>
+      Stop
+    </button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":393,"height":852}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

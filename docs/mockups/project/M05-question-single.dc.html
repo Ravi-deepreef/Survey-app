@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Survey-app · Question (single-select)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:#4F46E5}a:hover{color:#4338CA}
+</style>
+</helmet>
+<div style="width:393px;height:852px;overflow:hidden;position:relative;box-sizing:border-box;background:#F8FAFC;font-family:Inter,system-ui,sans-serif;color:#18181B">
+
+  <header style="position:absolute;top:0;left:0;right:0;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 8px;box-sizing:border-box">
+    <button type="button" aria-label="Open question list" style="width:48px;height:48px;border:0;border-radius:12px;background:transparent;color:#18181B;display:flex;align-items:center;justify-content:center;cursor:pointer">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"></path><path d="M4 6h16"></path><path d="M4 18h16"></path></svg>
+    </button>
+    <div style="position:absolute;left:50%;top:15px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px">
+      <span style="font-size:13px;line-height:18px;font-weight:600;color:#52525B;font-variant-numeric:tabular-nums">Q 4 of 8</span>
+      <div role="progressbar" aria-label="Survey progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" style="width:150px;height:4px;border-radius:999px;background:#E4E4E7;overflow:hidden">
+        <div style="width:50%;height:100%;border-radius:999px;background:#4F46E5"></div>
+      </div>
+    </div>
+    <button type="button" role="switch" aria-checked="false" aria-label="AI mode" style="height:48px;padding:0;border:0;background:transparent;display:flex;align-items:center;cursor:pointer;font-family:Inter,system-ui,sans-serif">
+      <span style="height:36px;box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;padding:0 4px 0 12px;border-radius:999px;background:#FFFFFF;border:1px solid #E4E4E7;box-shadow:0 1px 2px rgba(16,24,40,.04)">
+        <span style="font-size:13px;line-height:18px;font-weight:600;color:#3F3F46">AI</span>
+        <span aria-hidden="true" style="position:relative;width:36px;height:20px;border-radius:999px;background:#D4D4D8">
+          <span style="position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:999px;background:#FFFFFF;box-shadow:0 1px 2px rgba(16,24,40,.2)"></span>
+        </span>
+      </span>
+    </button>
+  </header>
+
+  <main style="position:absolute;top:64px;bottom:101px;left:0;right:0;padding:0 20px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center">
+    <section aria-labelledby="q4-title" style="background:#FFFFFF;border:1px solid #E4E4E7;border-radius:20px;padding:24px;box-shadow:0 1px 2px rgba(16,24,40,.04), 0 4px 16px rgba(16,24,40,.06)">
+      <span style="display:block;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#52525B">Question 4 · Financial knowledge</span>
+
+      <div style="margin-top:16px;position:relative;padding:4px 0 4px 16px;border-left:3px solid #C7D2FE">
+        <h1 id="q4-title" style="margin:0;font-size:22px;line-height:30px;font-weight:600;letter-spacing:-0.01em;color:#18181B">“High inflation means that the cost of living is increasing rapidly.”</h1>
+      </div>
+
+      <p style="margin:12px 0 0;display:flex;align-items:center;gap:6px;font-size:14px;line-height:20px;color:#52525B">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="1"></circle></svg>
+        Choose one
+      </p>
+
+      <fieldset style="margin:20px 0 0;padding:0;border:0;display:flex;flex-direction:column;gap:8px">
+        <legend style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">High inflation means that the cost of living is increasing rapidly.</legend>
+
+        <label style="position:relative;min-height:64px;box-sizing:border-box;display:flex;align-items:center;gap:14px;padding:0 16px;border-radius:14px;border:1.5px solid #4F46E5;background:#EEF2FF;cursor:pointer;box-shadow:0 0 0 3px rgba(79,70,229,.08)">
+          <input type="radio" name="q4" checked style="position:absolute;opacity:0;width:1px;height:1px;margin:0">
+          <span aria-hidden="true" style="flex:none;width:22px;height:22px;box-sizing:border-box;border-radius:999px;border:2px solid #4F46E5;background:#FFFFFF;display:flex;align-items:center;justify-content:center">
+            <span style="width:10px;height:10px;border-radius:999px;background:#4F46E5"></span>
+          </span>
+          <span style="flex:1;font-size:17px;line-height:24px;font-weight:600;color:#18181B">True</span>
+          <span aria-hidden="true" style="flex:none;color:#4F46E5;display:flex">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+          </span>
+        </label>
+
+        <label style="position:relative;min-height:64px;box-sizing:border-box;display:flex;align-items:center;gap:14px;padding:0 16px;border-radius:14px;border:1.5px solid #E4E4E7;background:#FFFFFF;cursor:pointer">
+          <input type="radio" name="q4" style="position:absolute;opacity:0;width:1px;height:1px;margin:0">
+          <span aria-hidden="true" style="flex:none;width:22px;height:22px;box-sizing:border-box;border-radius:999px;border:2px solid #D4D4D8;background:#FFFFFF"></span>
+          <span style="flex:1;font-size:17px;line-height:24px;font-weight:500;color:#18181B">False</span>
+        </label>
+
+        <label style="position:relative;min-height:64px;box-sizing:border-box;display:flex;align-items:center;gap:14px;padding:0 16px;border-radius:14px;border:1.5px solid #E4E4E7;background:#FFFFFF;cursor:pointer">
+          <input type="radio" name="q4" style="position:absolute;opacity:0;width:1px;height:1px;margin:0">
+          <span aria-hidden="true" style="flex:none;width:22px;height:22px;box-sizing:border-box;border-radius:999px;border:2px solid #D4D4D8;background:#FFFFFF"></span>
+          <span style="flex:1;font-size:17px;line-height:24px;font-weight:500;color:#18181B">Don't know</span>
+        </label>
+      </fieldset>
+    </section>
+    <p style="margin:12px 0 0;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;line-height:18px;color:#52525B">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+      Answer saved on this device
+    </p>
+  </main>
+
+  <footer style="position:absolute;left:0;right:0;bottom:0;padding:16px 20px 28px;background:#FFFFFF;border-top:1px solid #E4E4E7;box-sizing:border-box;display:grid;grid-template-columns:1fr 1.4fr;gap:12px">
+    <button type="button" style="height:56px;border:1px solid #E4E4E7;border-radius:14px;background:#FFFFFF;color:#18181B;font-family:Inter,system-ui,sans-serif;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.04)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+      Previous
+    </button>
+    <button type="button" style="height:56px;border:0;border-radius:14px;background:#4F46E5;color:#FFFFFF;font-family:Inter,system-ui,sans-serif;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;box-shadow:0 1px 2px rgba(79,70,229,.3), 0 8px 20px -6px rgba(79,70,229,.45)">
+      Next
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+    </button>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":393,"height":852}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

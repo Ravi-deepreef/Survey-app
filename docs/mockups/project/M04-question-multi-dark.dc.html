@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Survey-app · Question (dark)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:#09090B;color-scheme:dark}
+a{color:#818CF8}a:hover{color:#A5B4FC}
+</style>
+</helmet>
+<div style="width:393px;height:852px;overflow:hidden;position:relative;box-sizing:border-box;background:#09090B;font-family:Inter,system-ui,sans-serif;color:#FAFAFA;color-scheme:dark">
+
+  <header style="position:absolute;top:0;left:0;right:0;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 8px;box-sizing:border-box">
+    <button type="button" aria-label="Open question list" style="width:48px;height:48px;border:0;border-radius:12px;background:transparent;color:#FAFAFA;display:flex;align-items:center;justify-content:center;cursor:pointer">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16"></path><path d="M4 6h16"></path><path d="M4 18h16"></path></svg>
+    </button>
+    <div style="position:absolute;left:50%;top:15px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px">
+      <span style="font-size:13px;line-height:18px;font-weight:600;color:#A1A1AA;font-variant-numeric:tabular-nums">Q 2 of 8</span>
+      <div role="progressbar" aria-label="Survey progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="25" style="width:150px;height:4px;border-radius:999px;background:#3F3F46;overflow:hidden">
+        <div style="width:25%;height:100%;border-radius:999px;background:#818CF8"></div>
+      </div>
+    </div>
+    <button type="button" role="switch" aria-checked="false" aria-label="AI mode" style="height:48px;padding:0;border:0;background:transparent;display:flex;align-items:center;cursor:pointer;font-family:Inter,system-ui,sans-serif">
+      <span style="height:36px;box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;padding:0 4px 0 12px;border-radius:999px;background:#18181B;border:1px solid #3F3F46">
+        <span style="font-size:13px;line-height:18px;font-weight:600;color:#E4E4E7">AI</span>
+        <span aria-hidden="true" style="position:relative;width:36px;height:20px;border-radius:999px;background:#52525B">
+          <span style="position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:999px;background:#E4E4E7;box-shadow:0 1px 2px rgba(0,0,0,.4)"></span>
+        </span>
+      </span>
+    </button>
+  </header>
+
+  <main style="position:absolute;top:64px;bottom:101px;left:0;right:0;padding:0 20px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center">
+    <section aria-labelledby="q2-title" style="background:#18181B;border:1px solid #3F3F46;border-radius:20px;padding:24px;box-shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35)">
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px">
+        <span style="font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#A1A1AA">Question 2</span>
+        <span style="height:24px;box-sizing:border-box;display:inline-flex;align-items:center;gap:4px;padding:0 10px 0 8px;border-radius:999px;background:rgba(129,140,248,.14);border:1px solid rgba(129,140,248,.28);color:#C7D2FE;font-size:12px;line-height:16px;font-weight:600">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 10 5 5-5 5"></path><path d="M4 4v7a4 4 0 0 0 4 4h12"></path></svg>
+          Shown because Q1 = Yes
+        </span>
+      </div>
+      <h1 id="q2-title" style="margin:12px 0 0;font-size:22px;line-height:30px;font-weight:600;letter-spacing:-0.01em;color:#FAFAFA">Who organized such training programs?</h1>
+      <p style="margin:8px 0 0;display:flex;align-items:center;gap:6px;font-size:14px;line-height:20px;color:#A1A1AA">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 2 2 4-4"></path><path d="m3 7 2 2 4-4"></path><path d="M13 6h8"></path><path d="M13 12h8"></path><path d="M13 18h8"></path></svg>
+        Select all that apply
+      </p>
+
+      <fieldset style="margin:20px 0 0;padding:0;border:0;display:flex;flex-direction:column;gap:8px">
+        <legend style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Who organized such training programs?</legend>
+
+        <label style="position:relative;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 16px;border-radius:14px;border:1.5px solid #818CF8;background:rgba(129,140,248,.14);cursor:pointer">
+          <input type="checkbox" checked style="position:absolute;opacity:0;width:1px;height:1px;margin:0">
+          <span aria-hidden="true" style="flex:none;width:22px;height:22px;border-radius:6px;background:#818CF8;color:#0B0B1A;display:flex;align-items:center;justify-content:center">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+          </span>
+          <span style="font-size:17px;line-height:24px;font-weight:600;color:#FAFAFA">NGOs</span>
+        </label>
+
+        <label style="position:relative;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 16px;border-radius:14px;border:1.5px solid #3F3F46;background:#18181B;cursor:pointer">
+          <input type="checkbox" style="position:absolute;opacity:0;width:1px;height:1px;margin:0">
+          <span aria-hidden="true" style="flex:none;width:22px;height:22px;box-sizing:border-box;border-radius:6px;border:2px solid #71717A;background:#27272A"></span>
+          <span style="font-size:17px;line-height:24px;font-weight:500;color:#E4E4E7">Financial literacy centres</span>
+        </label>
+
+        <label style="position:relative;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 16px;border-radius:14px;border:1.5px solid #818CF8;background:rgba(129,140,248,.14);cursor:pointer">
+          <input type="checkbox" checked style="position:absolute;opacity:0;width:1px;height:1px;margin:0">
+          <span aria-hidden="true" style="flex:none;width:22px;height:22px;border-radius:6px;background:#818CF8;color:#0B0B1A;display:flex;align-items:center;justify-content:center">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+          </span>
+          <span style="font-size:17px;line-height:24px;font-weight:600;color:#FAFAFA">Banks / co-ops / MFIs</span>
+        </label>
+
+        <label style="position:relative;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 16px;border-radius:14px;border:1.5px solid #3F3F46;background:#18181B;cursor:pointer">
+          <input type="checkbox" style="position:absolute;opacity:0;width:1px;height:1px;margin:0">
+          <span aria-hidden="true" style="flex:none;width:22px;height:22px;box-sizing:border-box;border-radius:6px;border:2px solid #71717A;background:#27272A"></span>
+          <span style="font-size:17px;line-height:24px;font-weight:500;color:#E4E4E7">Government agencies</span>
+        </label>
+
+        <label style="position:relative;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 16px;border-radius:14px;border:1.5px solid #3F3F46;background:#18181B;cursor:pointer">
+          <input type="checkbox" style="position:absolute;opacity:0;width:1px;height:1px;margin:0">
+          <span aria-hidden="true" style="flex:none;width:22px;height:22px;box-sizing:border-box;border-radius:6px;border:2px solid #71717A;background:#27272A"></span>
+          <span style="font-size:17px;line-height:24px;font-weight:500;color:#E4E4E7">School / College</span>
+        </label>
+
+        <label style="position:relative;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 16px;border-radius:14px;border:1.5px solid #3F3F46;background:#18181B;cursor:pointer">
+          <input type="checkbox" style="position:absolute;opacity:0;width:1px;height:1px;margin:0">
+          <span aria-hidden="true" style="flex:none;width:22px;height:22px;box-sizing:border-box;border-radius:6px;border:2px solid #71717A;background:#27272A"></span>
+          <span style="font-size:17px;line-height:24px;font-weight:500;color:#E4E4E7">Any other</span>
+        </label>
+      </fieldset>
+    </section>
+    <p aria-live="polite" style="margin:12px 0 0;text-align:center;font-size:13px;line-height:18px;font-weight:600;color:#A5B4FC">2 selected</p>
+  </main>
+
+  <footer style="position:absolute;left:0;right:0;bottom:0;padding:16px 20px 28px;background:#18181B;border-top:1px solid #3F3F46;box-sizing:border-box;display:grid;grid-template-columns:1fr 1.4fr;gap:12px">
+    <button type="button" style="height:56px;border:1px solid #3F3F46;border-radius:14px;background:#27272A;color:#FAFAFA;font-family:Inter,system-ui,sans-serif;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+      Previous
+    </button>
+    <button type="button" style="height:56px;border:0;border-radius:14px;background:#818CF8;color:#0B0B1A;font-family:Inter,system-ui,sans-serif;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;box-shadow:0 8px 20px -6px rgba(129,140,248,.35)">
+      Next
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+    </button>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":393,"height":852}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
