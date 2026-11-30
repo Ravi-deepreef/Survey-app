@@ -19,9 +19,12 @@ import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy.orm import sessionmaker  # noqa: E402
 
+from app import security as _security  # noqa: E402
 from app.config import Settings, get_settings  # noqa: E402
 from app.db import get_db, init_db, make_engine  # noqa: E402
 from app.main import app  # noqa: E402
+
+_security.BCRYPT_ROUNDS = 4  # fast hashes in tests
 
 
 @pytest.fixture
@@ -66,6 +69,23 @@ def client(session_factory, settings):
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def seeded_db(db, settings):
+    """``db`` populated by ``app.seed.seed`` (admin, 3 surveyors, SRV-NAB1)."""
+    from app.seed import seed
+
+    seed(db, settings)
+    return db
+
+
+@pytest.fixture
+def factories():
+    """The ``tests.factories`` module (make_user, make_survey, make_question, ...)."""
+    from tests import factories as f
+
+    return f
 
 
 class FakeGemini:
