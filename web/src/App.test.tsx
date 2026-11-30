@@ -1,11 +1,11 @@
-import { render, screen } from '@testing-library/react'
-import App from './App'
+import { screen } from '@testing-library/react'
+import { renderApp } from '@/test/render'
 
 describe('App', () => {
-  it('renders the app heading', () => {
-    render(<App />)
+  it('opens on the admin login when signed out', async () => {
+    renderApp('/')
     expect(
-      screen.getByRole('heading', { level: 1, name: /survey admin/i }),
+      await screen.findByRole('heading', { name: /sign in to the admin console/i }),
     ).toBeInTheDocument()
   })
 })
