@@ -208,13 +208,21 @@ def seed(db: Session, settings: Settings | None = None) -> None:
     db.commit()
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    """``python -m app.seed [--demo]``; ``--demo`` also adds ~50 demo responses (issue #38)."""
+    import sys
+
     from app.db import SessionLocal, init_db
 
+    demo = "--demo" in (sys.argv[1:] if argv is None else argv)
     init_db()
     with SessionLocal() as db:
         seed(db)
-    print(f"Seeded admin, {len(SURVEYORS)} surveyors and survey {SURVEY_CODE}.")
+        print(f"Seeded admin, {len(SURVEYORS)} surveyors and survey {SURVEY_CODE}.")
+        if demo:
+            from app.demo_seed import seed_demo_responses
+
+            print(f"Added {seed_demo_responses(db)} demo responses.")
 
 
 if __name__ == "__main__":
