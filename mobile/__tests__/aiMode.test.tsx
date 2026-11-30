@@ -103,6 +103,9 @@ beforeEach(async () => {
   });
 });
 
+// M10 banner
+const REASK = 'Sorry, I didn’t catch that. Asking again (attempt 2 of 2)';
+
 const lastPut = () => calls.filter((c) => c.method === 'PUT').at(-1);
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 
@@ -110,7 +113,7 @@ async function startAi() {
   await renderRouter({ _layout: Layout, done: Done, 'response/[id]': ResponseScreen }, { initialUrl: '/response/249' });
   await screen.findByText('Q 1 of 4');
   await fireEvent.press(screen.getByRole('switch', { name: 'AI mode' }));
-  expect(await screen.findByText('AI is reading the question')).toBeOnTheScreen();
+  expect(await screen.findByText('AI is speaking')).toBeOnTheScreen();
 }
 
 /** Skip reading → listening → Stop → /ai/interpret. */
@@ -160,7 +163,7 @@ describe('AI mode (M4)', () => {
     interpret.push(heard('q1_yes', 0.4, 'shayad haan'), heard(null, 0.2, 'pata nahi'));
     await startAi();
     await answerOnce();
-    expect(await screen.findByText('Sorry, could you repeat?')).toBeOnTheScreen();
+    expect(await screen.findByText(REASK)).toBeOnTheScreen();
     await answerOnce();
 
     expect(await screen.findByText('Please confirm the answer')).toBeOnTheScreen();
@@ -180,7 +183,7 @@ describe('AI mode (M4)', () => {
     interpret.push({ status: 502, body: { detail: 'AI service unavailable, answer manually' } });
     await startAi();
     await answerOnce();
-    expect(await screen.findByText('Sorry, could you repeat?')).toBeOnTheScreen();
+    expect(await screen.findByText(REASK)).toBeOnTheScreen();
     expect(screen.getByText('AI service unavailable, answer manually')).toBeOnTheScreen();
   });
 
@@ -191,7 +194,7 @@ describe('AI mode (M4)', () => {
     await screen.findByText('Got it: Yes');
     await press('Undo');
     expect(lastPut()).toMatchObject({ path: '/responses/249/answers/1', body: { value: null } });
-    expect(await screen.findByText('AI is reading the question')).toBeOnTheScreen();
+    expect(await screen.findByText('AI is speaking')).toBeOnTheScreen();
     expect(screen.getByText('Q 1 of 4')).toBeOnTheScreen();
   });
 
@@ -199,11 +202,11 @@ describe('AI mode (M4)', () => {
     interpret.push(heard(null, 0.1), heard(null, 0.1));
     await startAi();
     await answerOnce();
-    await screen.findByText('Sorry, could you repeat?');
+    await screen.findByText(REASK);
     await answerOnce();
     await screen.findByText('Please confirm the answer');
     await press('Ask again');
-    expect(await screen.findByText('AI is reading the question')).toBeOnTheScreen();
+    expect(await screen.findByText('AI is speaking')).toBeOnTheScreen();
   });
 
   it('uses the confidence threshold from /mobile/config', async () => {
@@ -211,7 +214,7 @@ describe('AI mode (M4)', () => {
     interpret.push(heard('q1_no', 0.94));
     await startAi();
     await answerOnce();
-    expect(await screen.findByText('Sorry, could you repeat?')).toBeOnTheScreen();
+    expect(await screen.findByText(REASK)).toBeOnTheScreen();
   });
 
   it('Switch to manual turns AI off and shows the options', async () => {
