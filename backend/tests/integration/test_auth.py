@@ -151,7 +151,23 @@ def role_client(session_factory, settings):
 def test_surveyor_on_admin_route_returns_403(role_client, surveyor_headers):
     res = role_client.get("/admin-only", headers=surveyor_headers)
     assert res.status_code == 403
-    assert res.json()["detail"] == "Forbidden"
+    assert res.json()["detail"] == "Admin role required"
+
+
+def test_role_detail_messages_match_contract():
+    from fastapi import HTTPException
+
+    from app.deps import require_role
+    from app.models import User
+
+    def detail(roles, user_role):
+        try:
+            require_role(*roles)(User(role=user_role))
+        except HTTPException as exc:
+            return exc.detail
+
+    assert detail(("admin",), "surveyor") == "Admin role required"
+    assert detail(("surveyor",), "admin") == "Surveyor role required"
 
 
 def test_admin_on_admin_route_returns_200(role_client, admin_headers):

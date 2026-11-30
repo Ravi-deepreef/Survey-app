@@ -61,9 +61,11 @@ def require_role(*roles: str) -> Callable[..., User]:
     if not roles or unknown:
         raise ValueError(f"require_role needs roles from {USER_ROLES}, got {roles}")
 
+    detail = f"{roles[0].capitalize()} role required" if len(roles) == 1 else "Forbidden"
+
     def _check(user: User = Depends(get_current_user)) -> User:
         if user.role not in roles:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
         return user
 
     return _check
