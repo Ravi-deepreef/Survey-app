@@ -5,7 +5,7 @@ import {
   useAudioRecorder,
 } from 'expo-audio';
 import * as Speech from 'expo-speech';
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '../api/client';
@@ -18,8 +18,8 @@ import {
 } from '../logic/aiMachine';
 import { answerLabel, selectedIds } from '../logic/visibility';
 import type { Question } from '../survey/store';
-import { colors, fonts, fontSizes, radius, spacing } from '../theme';
-import { ui } from './ui';
+import { fonts, fontSizes, radius, spacing, type Colors, useColors } from '../theme';
+import { useUi } from './ui';
 
 const RECORD_LIMIT_MS = 8000; // spec §8.1: tap-to-stop or ~8 s timeout
 const ADVANCE_AFTER_MS = 1200; // spec §8.3: auto-advance after ~1 s
@@ -38,6 +38,9 @@ const spoken = (q: Question) => `${q.text} Options: ${q.options.map((o) => o.lab
 
 /** M07 speaking · M08 listening · M09 captured · M10 re-ask · M11 surveyor confirm. */
 export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance, onManual }: Props) {
+  const colors = useColors();
+  const ui = useUi();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [state, dispatch] = useReducer(aiReducer, q.id, (id) => initialAiState(id, threshold));
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const stopTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -307,7 +310,7 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   center: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xl },
   title: { fontFamily: fonts.bold, fontSize: fontSizes.xl, color: colors.text, textAlign: 'center' },
   qText: { fontFamily: fonts.bold, fontSize: fontSizes.xxl, color: colors.text },

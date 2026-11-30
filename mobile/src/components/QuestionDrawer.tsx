@@ -1,10 +1,11 @@
+import { useMemo } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { answerLabel, isVisible, skipReason, type Answers } from '../logic/visibility';
 import type { LoadedSurvey } from '../survey/store';
-import { colors, fonts, fontSizes, radius, spacing } from '../theme';
-import { formatMobile, ui } from './ui';
+import { fonts, fontSizes, radius, spacing, type Colors, useColors } from '../theme';
+import { formatMobile, useUi } from './ui';
 
 type Props = {
   visible: boolean;
@@ -19,6 +20,9 @@ type Props = {
 
 /** M06: every question with its status; tap a visible one to jump to it. */
 export function QuestionDrawer({ visible, survey, respondent, answers, current, onClose, onJump, onReview }: Props) {
+  const colors = useColors();
+  const ui = useUi();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const qs = survey.questions;
   const visibleQs = qs.filter((q) => isVisible(q, qs, answers));
   const answered = visibleQs.filter((q) => answers[q.id]).length;
@@ -120,7 +124,7 @@ export function QuestionDrawer({ visible, survey, respondent, answers, current, 
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(24,24,27,0.4)' },
   panel: { flex: 1, width: '85%', backgroundColor: colors.surface, borderTopRightRadius: 28, borderBottomRightRadius: 28 },
   head: { flexDirection: 'row', padding: spacing.xl, paddingBottom: spacing.md },

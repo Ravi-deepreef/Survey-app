@@ -1,15 +1,18 @@
 import { Redirect, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '../src/api/client';
-import { formatDuration, ui } from '../src/components/ui';
+import { formatDuration, useUi } from '../src/components/ui';
 import { getCurrentResponse, getCurrentSurvey, getLastSubmit } from '../src/survey/store';
-import { colors, fonts, fontSizes, spacing } from '../src/theme';
+import { fonts, fontSizes, spacing, type Colors, useColors } from '../src/theme';
 
 // M13: submitted. Shows duration, response id and today's count.
 export default function DoneScreen() {
+  const colors = useColors();
+  const ui = useUi();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const router = useRouter();
   const result = getLastSubmit();
   const loaded = getCurrentSurvey();
@@ -91,7 +94,7 @@ export default function DoneScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   badge: {
     alignSelf: 'center',
     width: 96,

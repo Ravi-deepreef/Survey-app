@@ -1,9 +1,10 @@
+import { useMemo } from 'react';
 import { StyleSheet } from 'react-native';
 
-import { colors, fonts, fontSizes, radius, sizes, spacing } from '../theme';
+import { fonts, fontSizes, radius, sizes, spacing, type Colors, useColors } from '../theme';
 
-/** Shared styles for the response flow screens. */
-export const ui = StyleSheet.create({
+/** Shared styles for the response flow screens, for a given palette. */
+export const makeUi = (colors: Colors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   card: {
     backgroundColor: colors.surface,
@@ -58,6 +59,12 @@ export const ui = StyleSheet.create({
     overflow: 'hidden',
   },
 });
+
+/** Shared response-flow styles in the current (light/dark) palette. */
+export function useUi() {
+  const colors = useColors();
+  return useMemo(() => makeUi(colors), [colors]);
+}
 
 export const formatDuration = (seconds: number) => {
   const s = Math.max(0, Math.round(seconds));

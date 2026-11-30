@@ -1,10 +1,11 @@
+import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { answerLabel, isVisible, skipReason, type Answers } from '../logic/visibility';
 import type { AnswerSource } from '../logic/aiMachine';
 import type { LoadedSurvey } from '../survey/store';
-import { colors, fonts, fontSizes, spacing } from '../theme';
-import { formatDuration, ui } from './ui';
+import { fonts, fontSizes, spacing, type Colors, useColors } from '../theme';
+import { formatDuration, useUi } from './ui';
 
 type Props = {
   survey: LoadedSurvey;
@@ -23,6 +24,9 @@ const SOURCE_LABEL: Record<AnswerSource, string> = { manual: 'Manual', ai: '✦ 
 
 /** M12: every answer, skipped questions, then Submit (locks the response). */
 export function ReviewView({ survey, respondentName, startedAt, answers, sources, error, submitting, onBack, onEdit, onSubmit }: Props) {
+  const colors = useColors();
+  const ui = useUi();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const qs = survey.questions;
   const shown = qs.filter((q) => isVisible(q, qs, answers));
   const answered = shown.filter((q) => answers[q.id]).length;
@@ -109,7 +113,7 @@ export function ReviewView({ survey, respondentName, startedAt, answers, sources
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, padding: spacing.xl },
   back: { fontSize: 32, color: colors.text },
   title: { fontFamily: fonts.bold, fontSize: fontSizes.title, color: colors.text },
