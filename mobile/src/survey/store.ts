@@ -34,3 +34,39 @@ export function getCurrentSurvey() {
 export function setCurrentSurvey(survey: LoadedSurvey | null) {
   current = survey;
 }
+
+// ---- The response being filled (M3) ----
+
+export type AnswerValue = { option_id: string } | { option_ids: string[] };
+
+/** POST /responses body (the fields the app uses). */
+export type StartedResponse = {
+  id: number;
+  public_id: string;
+  respondent_name: string;
+  respondent_mobile: string;
+  started_at: string;
+};
+
+/** POST /responses/{id}/submit body. */
+export type SubmitResult = {
+  id: number;
+  public_id: string;
+  status: 'submitted';
+  started_at: string;
+  submitted_at: string;
+  duration_seconds: number;
+  answers_count: number;
+};
+
+let response: StartedResponse | null = null;
+let lastSubmit: SubmitResult | null = null;
+
+export const getCurrentResponse = () => response;
+export function setCurrentResponse(r: StartedResponse | null) {
+  response = r;
+}
+export const getLastSubmit = () => lastSubmit;
+export function setLastSubmit(r: SubmitResult | null) {
+  lastSubmit = r;
+}
