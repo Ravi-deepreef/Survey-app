@@ -37,7 +37,7 @@ def test_get_seeded_matches_contract(client, seeded_db, admin_headers):
         "workspace_name": "NABARD Field Pilot",
         "workspace_region": "Odisha",
         "confidence_threshold": 0.7,
-        "gemini_model": "gemini-2.5-flash",
+        "gemini_model": "gemini-3.5-flash-lite",
     }
 
 
@@ -72,7 +72,7 @@ def test_put_partial_update(client, seeded_db, admin_headers, session_factory):
         "workspace_name": "NABARD Field Pilot",
         "workspace_region": "Odisha",
         "confidence_threshold": 0.75,
-        "gemini_model": "gemini-2.5-flash",
+        "gemini_model": "gemini-3.5-flash-lite",
     }
     # Persisted, and the AI interpret threshold reads the new value.
     with session_factory() as s:

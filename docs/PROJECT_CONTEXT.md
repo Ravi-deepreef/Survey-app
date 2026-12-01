@@ -152,7 +152,7 @@ Versioning rules:
 ```
 
 ### 8.2 Gemini contract
-- SDK: `google-genai` (Python). Model from env `GEMINI_MODEL` (default `gemini-2.5-flash`).
+- SDK: `google-genai` (Python). Model from env `GEMINI_MODEL` (default `gemini-3.5-flash-lite`; new API keys can no longer use `gemini-2.5-flash`).
 - Structured output (`response_mime_type="application/json"` + response schema):
 ```json
 {
@@ -296,7 +296,7 @@ backend/.env
   ADMIN_USERNAME=admin
   ADMIN_PASSWORD=admin123
   GEMINI_API_KEY=...
-  GEMINI_MODEL=gemini-2.5-flash
+  GEMINI_MODEL=gemini-3.5-flash-lite
   CORS_ORIGINS=http://localhost:5173
   GOOGLE_CLIENT_ID=...            # SSO (optional; button falls back to "coming soon")
   WORKSPACE_NAME=NABARD Field Pilot

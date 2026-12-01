@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     admin_username: str = "admin@survey.app"
     admin_password: str = "admin123"
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     cors_origins: str = "http://localhost:5173"
     google_client_id: str = ""
     workspace_name: str = "NABARD Field Pilot"
