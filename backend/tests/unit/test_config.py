@@ -6,7 +6,7 @@ def test_defaults_match_spec(monkeypatch):
         monkeypatch.delenv(key, raising=False)
     s = Settings(_env_file=None)
     assert s.admin_username == "admin@survey.app"
-    assert s.gemini_model == "gemini-2.5-flash"
+    assert s.gemini_model == "gemini-3.5-flash-lite"
     assert s.database_url == "sqlite:///./survey.db"
     assert s.cors_origin_list == ["http://localhost:5173"]
 
