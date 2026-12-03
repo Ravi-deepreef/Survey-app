@@ -28,6 +28,7 @@ docs/      Project context, plan, tasks, mockups
 - [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md): phases, architecture, demo script
 - [docs/TASKS.md](docs/TASKS.md): task board (Ravi / Mihir, reviewed by Shreya)
 - [docs/mockups/](docs/mockups/): HTML source for each mockup screen
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): demo server on AWS: redeploy in 2 commands, Gemini key, Elastic IP, Expo on the server, troubleshooting
 
 ## Getting started
 
