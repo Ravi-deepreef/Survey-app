@@ -7,16 +7,22 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
 import { useAuth } from '../src/auth/AuthProvider';
+import { useI18n } from '../src/i18n';
 import { colors, fonts, fontSizes, radius, sizes, spacing } from '../src/theme';
 
 const schema = z.object({
-  username: z.string().trim().min(1, 'Enter your username'),
-  password: z.string().min(1, 'Enter your password'),
+  // Messages are i18n keys, translated when shown.
+  username: z.string().trim().min(1, 'login.errors.username'),
+  password: z.string().min(1, 'login.errors.password'),
 });
 type Form = z.infer<typeof schema>;
 
+// AuthProvider throws this (English) message for non-surveyor accounts; shown translated.
+const NOT_SURVEYOR = 'This app is for surveyors. Use the web console.';
+
 export default function LoginScreen() {
   const { status, user, login } = useAuth();
+  const { t } = useI18n();
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const {
@@ -34,7 +40,8 @@ export default function LoginScreen() {
     try {
       await login(username, password);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Sign in failed');
+      if (e instanceof Error && e.message === NOT_SURVEYOR) setError(t('login.errors.notSurveyor'));
+      else setError(e instanceof Error ? e.message : t('login.errors.failed'));
     }
   });
 
@@ -45,17 +52,17 @@ export default function LoginScreen() {
         <Text style={styles.brandName}>Survey-app</Text>
       </View>
       <Text accessibilityRole="header" style={styles.title}>
-        Surveyor sign in
+        {t('login.title')}
       </Text>
-      <Text style={styles.subtitle}>Use the credentials from your field supervisor.</Text>
+      <Text style={styles.subtitle}>{t('login.subtitle')}</Text>
 
-      <Text style={styles.label}>Username</Text>
+      <Text style={styles.label}>{t('login.username')}</Text>
       <Controller
         control={control}
         name="username"
         render={({ field }) => (
           <TextInput
-            accessibilityLabel="Username"
+            accessibilityLabel={t('login.username')}
             autoCapitalize="none"
             autoCorrect={false}
             style={styles.input}
@@ -65,16 +72,16 @@ export default function LoginScreen() {
           />
         )}
       />
-      {errors.username && <Text style={styles.fieldError}>{errors.username.message}</Text>}
+      {errors.username && <Text style={styles.fieldError}>{t(errors.username.message ?? '')}</Text>}
 
-      <Text style={[styles.label, styles.spaced]}>Password</Text>
+      <Text style={[styles.label, styles.spaced]}>{t('login.password')}</Text>
       <View style={styles.passwordRow}>
         <Controller
           control={control}
           name="password"
           render={({ field }) => (
             <TextInput
-              accessibilityLabel="Password"
+              accessibilityLabel={t('login.password')}
               secureTextEntry={!showPassword}
               autoCapitalize="none"
               style={[styles.input, styles.passwordInput]}
@@ -86,21 +93,21 @@ export default function LoginScreen() {
         />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+          accessibilityLabel={showPassword ? t('login.hidePassword') : t('login.showPassword')}
           onPress={() => setShowPassword((v) => !v)}
           style={styles.toggle}
         >
-          <Text style={styles.link}>{showPassword ? 'Hide' : 'Show'}</Text>
+          <Text style={styles.link}>{showPassword ? t('login.hide') : t('login.show')}</Text>
         </Pressable>
       </View>
-      {errors.password && <Text style={styles.fieldError}>{errors.password.message}</Text>}
+      {errors.password && <Text style={styles.fieldError}>{t(errors.password.message ?? '')}</Text>}
 
       <Pressable
         accessibilityRole="link"
         style={styles.forgot}
-        onPress={() => Alert.alert('Forgot password?', 'Contact your admin to reset your password.')}
+        onPress={() => Alert.alert(t('login.forgot'), t('login.forgotBody'))}
       >
-        <Text style={styles.link}>Forgot password?</Text>
+        <Text style={styles.link}>{t('login.forgot')}</Text>
       </Pressable>
 
       {error && (
@@ -116,7 +123,7 @@ export default function LoginScreen() {
         onPress={() => onSubmit()}
         style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
       >
-        <Text style={styles.buttonText}>{isSubmitting ? 'Signing in…' : 'Sign in →'}</Text>
+        <Text style={styles.buttonText}>{isSubmitting ? t('login.submitting') : t('login.submit')}</Text>
       </Pressable>
     </SafeAreaView>
   );

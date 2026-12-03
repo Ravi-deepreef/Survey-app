@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
 import { useAuth } from '../src/auth/AuthProvider';
+import { useI18n } from '../src/i18n';
 import { colors, fonts, fontSizes, radius, sizes, spacing } from '../src/theme';
 
 // Matches MIN_PASSWORD_LENGTH in backend/app/services/auth_extras.py.
@@ -14,22 +15,24 @@ const MIN_LENGTH = 8;
 
 const schema = z
   .object({
-    current: z.string().min(1, 'Enter your current password'),
-    next: z.string().min(MIN_LENGTH, `New password must be at least ${MIN_LENGTH} characters`),
+    // Messages are i18n keys, translated (with {min}) when shown.
+    current: z.string().min(1, 'password.errors.current'),
+    next: z.string().min(MIN_LENGTH, 'password.errors.min'),
     confirm: z.string(),
   })
-  .refine((v) => v.next === v.confirm, { message: 'Passwords do not match', path: ['confirm'] });
+  .refine((v) => v.next === v.confirm, { message: 'password.errors.mismatch', path: ['confirm'] });
 type Form = z.infer<typeof schema>;
 
 const FIELDS: { name: keyof Form; label: string }[] = [
-  { name: 'current', label: 'Current password' },
-  { name: 'next', label: 'New password' },
-  { name: 'confirm', label: 'Confirm new password' },
+  { name: 'current', label: 'password.current' },
+  { name: 'next', label: 'password.new' },
+  { name: 'confirm', label: 'password.confirm' },
 ];
 
 // Forced change-password screen (W07) for surveyors flagged with must_change_password.
 export default function ChangePasswordScreen() {
   const { status, user, changePassword, logout } = useAuth();
+  const { t } = useI18n();
   const [error, setError] = useState<string | null>(null);
   const {
     control,
@@ -49,18 +52,16 @@ export default function ChangePasswordScreen() {
     try {
       await changePassword(current, next);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not change password');
+      setError(e instanceof Error ? e.message : t('password.errors.failed'));
     }
   });
 
   return (
     <SafeAreaView style={styles.safe}>
       <Text accessibilityRole="header" style={styles.title}>
-        Change password
+        {t('password.title')}
       </Text>
-      <Text style={styles.subtitle}>
-        Set a new password before you continue. Use at least {MIN_LENGTH} characters.
-      </Text>
+      <Text style={styles.subtitle}>{t('password.subtitle', { min: MIN_LENGTH })}</Text>
 
       {FIELDS.map(({ name, label }) => (
         <Controller
@@ -69,9 +70,9 @@ export default function ChangePasswordScreen() {
           name={name}
           render={({ field }) => (
             <>
-              <Text style={styles.label}>{label}</Text>
+              <Text style={styles.label}>{t(label)}</Text>
               <TextInput
-                accessibilityLabel={label}
+                accessibilityLabel={t(label)}
                 secureTextEntry
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -80,7 +81,7 @@ export default function ChangePasswordScreen() {
                 onChangeText={field.onChange}
                 onBlur={field.onBlur}
               />
-              {errors[name] && <Text style={styles.fieldError}>{errors[name]?.message}</Text>}
+              {errors[name] && <Text style={styles.fieldError}>{t(errors[name]?.message ?? '', { min: MIN_LENGTH })}</Text>}
             </>
           )}
         />
@@ -99,11 +100,11 @@ export default function ChangePasswordScreen() {
         onPress={() => onSubmit()}
         style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
       >
-        <Text style={styles.buttonText}>{isSubmitting ? 'Saving…' : 'Change password'}</Text>
+        <Text style={styles.buttonText}>{isSubmitting ? t('password.saving') : t('password.submit')}</Text>
       </Pressable>
 
       <Pressable accessibilityRole="button" onPress={logout} style={styles.signOut}>
-        <Text style={styles.link}>Sign out</Text>
+        <Text style={styles.link}>{t('common.signOut')}</Text>
       </Pressable>
     </SafeAreaView>
   );

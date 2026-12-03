@@ -2,7 +2,9 @@ import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { conditionText, selectedIds } from '../logic/visibility';
+import { useI18n } from '../i18n';
+import { selectedIds } from '../logic/visibility';
+import { conditionText } from '../survey/text';
 import type { AnswerValue, Question } from '../survey/store';
 import { fonts, fontSizes, radius, spacing, type Colors, useColors } from '../theme';
 import { useUi } from './ui';
@@ -42,6 +44,7 @@ export function QuestionView({
 }: Props) {
   const colors = useColors();
   const ui = useUi();
+  const { t } = useI18n();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const multi = q.type === 'multi_choice';
   const chosen = selectedIds(value);
@@ -57,12 +60,12 @@ export function QuestionView({
     <View style={{ flex: 1 }}>
       {/* Header: menu + progress */}
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Open question list" onPress={onOpenDrawer} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('question.openList')} onPress={onOpenDrawer} hitSlop={12}>
           <Text style={styles.menu}>☰</Text>
         </Pressable>
         <View style={styles.progressWrap}>
           <Text style={styles.progressText}>
-            Q {index + 1} of {total}
+            {t('question.progress', { n: index + 1, total })}
           </Text>
           <View style={styles.track}>
             <View style={[styles.fill, { width: `${((index + 1) / total) * 100}%` }]} />
@@ -70,7 +73,7 @@ export function QuestionView({
         </View>
         <Pressable
           accessibilityRole="switch"
-          accessibilityLabel="AI mode"
+          accessibilityLabel={t('question.aiMode')}
           accessibilityState={{ checked: aiOn }}
           onPress={onToggleAi}
           style={[styles.aiToggle, aiOn && styles.aiToggleOn]}
@@ -86,10 +89,10 @@ export function QuestionView({
       <ScrollView contentContainerStyle={{ padding: spacing.xl }}>
         <View style={ui.card}>
           <View style={styles.metaRow}>
-            <Text style={styles.qLabel}>QUESTION {index + 1}</Text>
+            <Text style={styles.qLabel}>{t('question.label', { n: index + 1 })}</Text>
             {q.condition && (
               <View style={ui.chip}>
-                <Text style={ui.chipText}>Shown because {conditionText(q, questions)}</Text>
+                <Text style={ui.chipText}>{t('question.shownBecause', { condition: conditionText(t, q, questions) })}</Text>
               </View>
             )}
           </View>
@@ -98,7 +101,7 @@ export function QuestionView({
             {q.text}
           </Text>
           {q.help_text && <Text style={styles.help}>{q.help_text}</Text>}
-          <Text style={styles.help}>{multi ? 'Select all that apply' : 'Select one'}</Text>
+          <Text style={styles.help}>{multi ? t('question.selectAll') : t('question.selectOne')}</Text>
 
           <View style={{ gap: spacing.md, marginTop: spacing.lg }}>
             {q.options.map((o) => {
@@ -121,7 +124,7 @@ export function QuestionView({
             })}
           </View>
         </View>
-        {multi && chosen.length > 0 && <Text style={styles.count}>{chosen.length} selected</Text>}
+        {multi && chosen.length > 0 && <Text style={styles.count}>{t('question.selected', { count: chosen.length })}</Text>}
         {error && (
           <Text accessibilityRole="alert" style={ui.error}>
             {error}
@@ -132,16 +135,16 @@ export function QuestionView({
       <View style={styles.footer}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Previous"
+          accessibilityLabel={t('question.previous')}
           accessibilityState={{ disabled: !canGoBack }}
           disabled={!canGoBack}
           onPress={onPrev}
           style={[ui.secondaryBtn, !canGoBack && { opacity: 0.5 }]}
         >
-          <Text style={ui.secondaryText}>‹ Previous</Text>
+          <Text style={ui.secondaryText}>{t('question.previousBtn')}</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Next" onPress={onNext} style={ui.primaryBtn}>
-          <Text style={ui.primaryText}>Next ›</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('question.next')} onPress={onNext} style={ui.primaryBtn}>
+          <Text style={ui.primaryText}>{t('question.nextBtn')}</Text>
         </Pressable>
       </View>
       </>

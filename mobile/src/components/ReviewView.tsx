@@ -2,11 +2,13 @@ import Feather from '@expo/vector-icons/Feather';
 import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { answerLabel, isVisible, skipReason, type Answers } from '../logic/visibility';
+import { useI18n } from '../i18n';
+import { answerLabel, isVisible, type Answers } from '../logic/visibility';
 import type { AnswerSource } from '../logic/aiMachine';
 import type { LoadedSurvey } from '../survey/store';
+import { shortSkipReason } from '../survey/text';
 import { fonts, fontSizes, radius, sizes, spacing, type Colors, useColors } from '../theme';
-import { formatDuration, setSubmitSummary, shortSkipReason, summaryCounts } from './result/helpers';
+import { formatDuration, setSubmitSummary, summaryCounts } from './result/helpers';
 import { FadeInUp, SourceBadge } from './result/SourceBadge';
 import { mono, type ResultTokens, useResultTokens } from './result/tokens';
 import { useUi } from './ui';
@@ -27,9 +29,10 @@ type Props = {
 /** M12: every answer, skipped questions, then Submit (locks the response). */
 export function ReviewView({ survey, respondentName, startedAt, answers, sources, error, submitting, onBack, onEdit, onSubmit }: Props) {
   const colors = useColors();
-  const t = useResultTokens();
+  const tokens = useResultTokens();
   const ui = useUi();
-  const styles = useMemo(() => makeStyles(colors, t), [colors, t]);
+  const { t } = useI18n();
+  const styles = useMemo(() => makeStyles(colors, tokens), [colors, tokens]);
   const qs = survey.questions;
   const counts = summaryCounts(qs, answers, sources);
   const elapsed = startedAt ? (Date.now() - new Date(startedAt).getTime()) / 1000 : 0;
@@ -45,7 +48,7 @@ export function ReviewView({ survey, respondentName, startedAt, answers, sources
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Back to questions"
+          accessibilityLabel={t('review.back')}
           onPress={onBack}
           hitSlop={8}
           style={({ pressed }) => [styles.backBtn, pressed && { backgroundColor: colors.surfaceMuted }]}
@@ -54,7 +57,7 @@ export function ReviewView({ survey, respondentName, startedAt, answers, sources
         </Pressable>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text accessibilityRole="header" style={styles.title}>
-            Review answers
+            {t('review.title')}
           </Text>
           <Text style={styles.sub} numberOfLines={1}>
             {respondentName} · <Text style={styles.code}>{survey.survey.code}</Text> · {formatDuration(elapsed)}
@@ -63,24 +66,24 @@ export function ReviewView({ survey, respondentName, startedAt, answers, sources
       </View>
 
       <View style={styles.chips}>
-        <View style={[styles.chip, { backgroundColor: colors.successTint, borderColor: t.successBorder }]}>
+        <View style={[styles.chip, { backgroundColor: colors.successTint, borderColor: tokens.successBorder }]}>
           <Feather name="check" size={14} color={colors.success} />
-          <Text style={[styles.chipText, { color: t.successText }]}>{counts.answered} answered</Text>
+          <Text style={[styles.chipText, { color: tokens.successText }]}>{t('review.answered', { count: counts.answered })}</Text>
         </View>
         <View style={[styles.chip, { backgroundColor: colors.surfaceMuted, borderColor: colors.border }]}>
           <Feather name="corner-down-right" size={14} color={colors.textSecondary} />
-          <Text style={[styles.chipText, { color: colors.textSecondary }]}>{counts.skipped} skipped</Text>
+          <Text style={[styles.chipText, { color: colors.textSecondary }]}>{t('review.skipped', { count: counts.skipped })}</Text>
         </View>
         {counts.confirmed > 0 && (
-          <View style={[styles.chip, { backgroundColor: colors.warningTint, borderColor: t.warningBorder }]}>
+          <View style={[styles.chip, { backgroundColor: colors.warningTint, borderColor: tokens.warningBorder }]}>
             <Feather name="shield" size={14} color={colors.warning} />
-            <Text style={[styles.chipText, { color: t.warningText }]}>{counts.confirmed} confirmed</Text>
+            <Text style={[styles.chipText, { color: tokens.warningText }]}>{t('review.confirmed', { count: counts.confirmed })}</Text>
           </View>
         )}
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.list} accessibilityLabel="Answers">
+        <View style={styles.list} accessibilityLabel={t('review.answers')}>
           {qs.map((q, i) => {
             const visible = isVisible(q, qs, answers);
             const label = answerLabel(q, answers[q.id]);
@@ -89,14 +92,14 @@ export function ReviewView({ survey, respondentName, startedAt, answers, sources
               <FadeInUp key={q.id} delay={Math.min(i, 10) * 45}>
                 <View style={[styles.row, !last && styles.rowDivider, !visible && styles.rowSkipped]}>
                   <View style={[styles.qn, !visible && styles.qnSkipped]}>
-                    <Text style={[styles.qnText, !visible && { color: colors.muted }]}>Q{i + 1}</Text>
+                    <Text style={[styles.qnText, !visible && { color: colors.muted }]}>{t('review.qn', { n: i + 1 })}</Text>
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={[styles.qText, !visible && { color: colors.muted }]}>{q.text}</Text>
                     {!visible ? (
                       <View style={styles.skipLine}>
                         <Feather name="corner-down-right" size={14} color={colors.muted} />
-                        <Text style={styles.skipText}>{shortSkipReason(skipReason(q, qs, answers))}</Text>
+                        <Text style={styles.skipText}>{shortSkipReason(t, q, qs, answers)}</Text>
                       </View>
                     ) : label ? (
                       <View style={styles.answerLine}>
@@ -105,19 +108,19 @@ export function ReviewView({ survey, respondentName, startedAt, answers, sources
                       </View>
                     ) : (
                       <Text style={[styles.skipText, { marginTop: 4, color: q.required ? colors.danger : colors.muted }]}>
-                        Not answered{q.required ? ' (required)' : ''}
+                        {q.required ? t('review.notAnsweredRequired') : t('review.notAnswered')}
                       </Text>
                     )}
                   </View>
                   {visible && (
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`Edit answer to question ${i + 1}`}
+                      accessibilityLabel={t('review.editA11y', { n: i + 1 })}
                       onPress={() => onEdit(i)}
                       style={({ pressed }) => [styles.edit, pressed && { backgroundColor: colors.primaryTint }]}
                     >
                       <Feather name="edit-2" size={14} color={colors.primary} />
-                      <Text style={styles.editText}>Edit</Text>
+                      <Text style={styles.editText}>{t('review.edit')}</Text>
                     </Pressable>
                   )}
                 </View>
@@ -135,18 +138,18 @@ export function ReviewView({ survey, respondentName, startedAt, answers, sources
       <View style={styles.footer}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Submit response"
+          accessibilityLabel={t('review.submit')}
           accessibilityState={{ disabled: submitting, busy: submitting }}
           disabled={submitting}
           onPress={submit}
           style={({ pressed }) => [styles.submit, (pressed || submitting) && { opacity: submitting ? 0.6 : 0.9 }]}
         >
           <Feather name="send" size={20} color={colors.onPrimary} />
-          <Text style={styles.submitText}>{submitting ? 'Submitting…' : 'Submit response'}</Text>
+          <Text style={styles.submitText}>{submitting ? t('review.submitting') : t('review.submit')}</Text>
         </Pressable>
         <View style={styles.lockLine}>
           <Feather name="lock" size={14} color={colors.muted} />
-          <Text style={styles.lock}>You can’t edit after submitting</Text>
+          <Text style={styles.lock}>{t('review.lock')}</Text>
         </View>
       </View>
     </View>

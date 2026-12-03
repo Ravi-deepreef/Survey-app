@@ -1,3 +1,4 @@
+import Feather from '@expo/vector-icons/Feather';
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -5,7 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api, ApiError } from '../src/api/client';
 import { useAuth } from '../src/auth/AuthProvider';
-import { setCurrentSurvey, type LoadedSurvey } from '../src/survey/store';
+import { useI18n } from '../src/i18n';
+import { loadSurveyByCode, surveyListPath } from '../src/survey/load';
+import { setCurrentSurvey } from '../src/survey/store';
 import { colors, fonts, fontSizes, radius, sizes, spacing } from '../src/theme';
 
 type SurveyListItem = {
@@ -20,6 +23,7 @@ type SurveyListItem = {
 // M02: enter a survey code or pick an assigned active survey.
 export default function SelectSurveyScreen() {
   const { status, user, logout } = useAuth();
+  const { lang, t, ready, hasChosen } = useI18n();
   const router = useRouter();
   const [surveys, setSurveys] = useState<SurveyListItem[]>([]);
   const [code, setCode] = useState('');
@@ -28,30 +32,39 @@ export default function SelectSurveyScreen() {
   const [busy, setBusy] = useState(false);
 
   const mustChange = user?.must_change_password ?? false;
+  const needsLanguage = ready && !hasChosen;
+  // Survey titles come back in the chosen language; reload when it changes.
   useEffect(() => {
-    if (status !== 'signed-in' || mustChange) return;
-    api<SurveyListItem[]>('/mobile/surveys')
-      .then(setSurveys)
-      .catch(() => setSurveys([]));
-  }, [status, mustChange]);
+    if (status !== 'signed-in' || mustChange || !ready || !hasChosen) return;
+    let alive = true;
+    api<SurveyListItem[]>(surveyListPath(lang))
+      .then((s) => alive && setSurveys(s))
+      .catch(() => alive && setSurveys([]));
+    return () => {
+      alive = false;
+    };
+  }, [status, mustChange, ready, hasChosen, lang]);
 
   if (status === 'loading') return null;
   if (status === 'signed-out') return <Redirect href="/login" />;
   if (mustChange) return <Redirect href="/change-password" />;
+  if (!ready) return null;
+  // First sign-in on this device (or the choice was never saved): pick a language first.
+  if (needsLanguage) return <Redirect href="/language" />;
 
   async function open(surveyCode: string) {
     const c = surveyCode.trim().toUpperCase();
-    if (!c) return setError('Enter a survey code');
+    if (!c) return setError(t('survey.errors.enterCode'));
     setError(null);
     setBusy(true);
     try {
-      setCurrentSurvey(await api<LoadedSurvey>(`/mobile/surveys/by-code/${encodeURIComponent(c)}`));
+      setCurrentSurvey(await loadSurveyByCode(c, lang));
       router.push('/respondent');
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) {
-        setError('Survey code not found. Check the code and try again.');
+        setError(t('survey.errors.notFound'));
       } else {
-        setError(e instanceof Error ? e.message : 'Could not load the survey');
+        setError(e instanceof Error ? e.message : t('survey.errors.loadFailed'));
       }
     } finally {
       setBusy(false);
@@ -62,20 +75,32 @@ export default function SelectSurveyScreen() {
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.headerRow}>
-          <View>
+          <View style={{ flex: 1 }}>
             <Text accessibilityRole="header" style={styles.title}>
-              Hi, {user.name}
+              {t('survey.greeting', { name: user.name })}
             </Text>
-            <Text style={styles.subtitle}>Choose a survey to start</Text>
+            <Text style={styles.subtitle}>{t('survey.subtitle')}</Text>
           </View>
-          <Pressable accessibilityRole="button" onPress={logout}>
-            <Text style={styles.link}>Sign out</Text>
-          </Pressable>
+          <View style={styles.account}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('language.change')}
+              onPress={() => router.push('/language')}
+              hitSlop={8}
+              style={styles.langBtn}
+            >
+              <Feather name="globe" size={16} color={colors.primary} />
+              <Text style={styles.link}>{lang === 'hi' ? 'हिन्दी' : 'English'}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={logout} hitSlop={8}>
+              <Text style={styles.link}>{t('common.signOut')}</Text>
+            </Pressable>
+          </View>
         </View>
 
-        <Text style={styles.label}>Enter survey code</Text>
+        <Text style={styles.label}>{t('survey.codeLabel')}</Text>
         <TextInput
-          accessibilityLabel="Survey code"
+          accessibilityLabel={t('survey.codeA11y')}
           autoCapitalize="characters"
           autoCorrect={false}
           placeholder="SRV-XXXX"
@@ -95,14 +120,14 @@ export default function SelectSurveyScreen() {
           onPress={() => open(code)}
           style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
         >
-          <Text style={styles.buttonText}>Continue →</Text>
+          <Text style={styles.buttonText}>{t('survey.continue')}</Text>
         </Pressable>
 
-        <Text style={styles.or}>or</Text>
+        <Text style={styles.or}>{t('survey.or')}</Text>
 
         <View style={styles.listHeader}>
-          <Text style={styles.sectionTitle}>Active surveys</Text>
-          <Text style={styles.muted}>{surveys.length} available</Text>
+          <Text style={styles.sectionTitle}>{t('survey.active')}</Text>
+          <Text style={styles.muted}>{t('survey.available', { count: surveys.length })}</Text>
         </View>
         {surveys.map((s) => {
           const isSelected = s.code === selected;
@@ -119,7 +144,7 @@ export default function SelectSurveyScreen() {
                 <Text style={styles.chip}>{s.code}</Text>
                 <Text style={styles.chip}>{s.version_name}</Text>
               </View>
-              <Text style={styles.muted}>{s.question_count} questions</Text>
+              <Text style={styles.muted}>{t('survey.questions', { count: s.question_count })}</Text>
             </Pressable>
           );
         })}
@@ -132,7 +157,7 @@ export default function SelectSurveyScreen() {
           onPress={() => open(selected)}
           style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
         >
-          <Text style={styles.buttonText}>Start with {selected} →</Text>
+          <Text style={styles.buttonText}>{t('survey.startWith', { code: selected })}</Text>
         </Pressable>
       )}
     </SafeAreaView>
@@ -193,6 +218,18 @@ const styles = StyleSheet.create({
   listHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.md },
   sectionTitle: { fontFamily: fonts.semibold, fontSize: fontSizes.base, color: colors.textSecondary },
   muted: { fontFamily: fonts.regular, fontSize: fontSizes.md, color: colors.muted },
+  account: { alignItems: 'flex-end', gap: spacing.md, marginLeft: spacing.md },
+  langBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
   link: { fontFamily: fonts.medium, fontSize: fontSizes.md, color: colors.primary },
   card: {
     backgroundColor: colors.surface,

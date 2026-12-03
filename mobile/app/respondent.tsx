@@ -1,3 +1,4 @@
+import Feather from '@expo/vector-icons/Feather';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -6,14 +7,18 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '../src/api/client';
+import { useI18n } from '../src/i18n';
+import { hasTranslationError, useCurrentSurvey } from '../src/survey/load';
 import { respondentSchema, type RespondentForm } from '../src/survey/respondent';
-import { getCurrentSurvey, setCurrentResponse, type StartedResponse } from '../src/survey/store';
+import { setCurrentResponse, type StartedResponse } from '../src/survey/store';
 import { colors, fonts, fontSizes, radius, sizes, spacing } from '../src/theme';
 
 // M03: respondent details, then POST /responses.
 export default function RespondentScreen() {
   const router = useRouter();
-  const loaded = getCurrentSurvey();
+  const { t } = useI18n();
+  // Reloads in the new language if it changed after the survey was loaded.
+  const loaded = useCurrentSurvey();
   const [showIntro, setShowIntro] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const {
@@ -43,17 +48,24 @@ export default function RespondentScreen() {
       setCurrentResponse(res);
       router.replace(`/response/${res.id}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not start the response');
+      setError(e instanceof Error ? e.message : t('respondent.errors.startFailed'));
     }
   });
 
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()}>
-          <Text style={styles.link}>‹ Back</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={() => router.back()}>
+          <Text style={styles.link}>{t('respondent.back')}</Text>
         </Pressable>
-        <Text style={styles.step}>Step 1 of 2 · Respondent</Text>
+        <Text style={styles.step}>{t('respondent.step')}</Text>
+
+        {hasTranslationError(loaded) && (
+          <View style={styles.notice}>
+            <Feather name="info" size={16} color={colors.warning} />
+            <Text style={styles.noticeText}>{t('survey.translationError')}</Text>
+          </View>
+        )}
 
         <Text accessibilityRole="header" style={styles.title}>
           {survey.title}
@@ -61,7 +73,7 @@ export default function RespondentScreen() {
         <View style={styles.chips}>
           <Text style={styles.chip}>{survey.code}</Text>
           <Text style={styles.chip}>{version.version_name}</Text>
-          <Text style={styles.muted}>{questions.length} questions</Text>
+          <Text style={styles.muted}>{t('survey.questions', { count: questions.length })}</Text>
         </View>
 
         {survey.intro_script ? (
@@ -71,20 +83,20 @@ export default function RespondentScreen() {
               accessibilityState={{ expanded: showIntro }}
               onPress={() => setShowIntro((v) => !v)}
             >
-              <Text style={styles.cardTitle}>Read to respondent</Text>
-              <Text style={styles.muted}>Intro script</Text>
+              <Text style={styles.cardTitle}>{t('respondent.readToRespondent')}</Text>
+              <Text style={styles.muted}>{t('respondent.introScript')}</Text>
             </Pressable>
             {showIntro && <Text style={styles.intro}>{survey.intro_script}</Text>}
           </View>
         ) : null}
 
-        <Text style={styles.label}>Respondent name</Text>
+        <Text style={styles.label}>{t('respondent.name')}</Text>
         <Controller
           control={control}
           name="name"
           render={({ field }) => (
             <TextInput
-              accessibilityLabel="Respondent name"
+              accessibilityLabel={t('respondent.name')}
               style={styles.input}
               value={field.value}
               onChangeText={field.onChange}
@@ -92,9 +104,9 @@ export default function RespondentScreen() {
             />
           )}
         />
-        {errors.name && <Text style={styles.fieldError}>{errors.name.message}</Text>}
+        {errors.name && <Text style={styles.fieldError}>{t(errors.name.message ?? '')}</Text>}
 
-        <Text style={[styles.label, styles.spaced]}>Mobile number</Text>
+        <Text style={[styles.label, styles.spaced]}>{t('respondent.mobile')}</Text>
         <View style={styles.mobileRow}>
           <Text style={styles.prefix}>+91</Text>
           <Controller
@@ -102,7 +114,7 @@ export default function RespondentScreen() {
             name="mobile"
             render={({ field }) => (
               <TextInput
-                accessibilityLabel="Mobile number"
+                accessibilityLabel={t('respondent.mobile')}
                 keyboardType="number-pad"
                 maxLength={10}
                 style={[styles.input, styles.mobileInput]}
@@ -114,9 +126,9 @@ export default function RespondentScreen() {
           />
         </View>
         {errors.mobile ? (
-          <Text style={styles.fieldError}>{errors.mobile.message}</Text>
+          <Text style={styles.fieldError}>{t(errors.mobile.message ?? '')}</Text>
         ) : (
-          <Text style={styles.muted}>We'll only use this to verify the interview.</Text>
+          <Text style={styles.muted}>{t('respondent.mobileHint')}</Text>
         )}
 
         <Controller
@@ -132,11 +144,11 @@ export default function RespondentScreen() {
               <View style={[styles.box, field.value && styles.boxChecked]}>
                 {field.value && <Text style={styles.tick}>✓</Text>}
               </View>
-              <Text style={styles.consentText}>Respondent agreed to take part</Text>
+              <Text style={styles.consentText}>{t('respondent.consent')}</Text>
             </Pressable>
           )}
         />
-        {errors.consent && <Text style={styles.fieldError}>{errors.consent.message}</Text>}
+        {errors.consent && <Text style={styles.fieldError}>{t(errors.consent.message ?? '')}</Text>}
 
         {error && (
           <Text accessibilityRole="alert" style={styles.fieldError}>
@@ -151,7 +163,7 @@ export default function RespondentScreen() {
         onPress={() => onSubmit()}
         style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
       >
-        <Text style={styles.buttonText}>{isSubmitting ? 'Starting…' : 'Proceed →'}</Text>
+        <Text style={styles.buttonText}>{isSubmitting ? t('respondent.starting') : t('respondent.proceed')}</Text>
       </Pressable>
     </SafeAreaView>
   );
@@ -177,6 +189,17 @@ const styles = StyleSheet.create({
     color: colors.text,
     marginTop: spacing.xl,
   },
+  notice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.warningTint,
+  },
+  noticeText: { flex: 1, fontFamily: fonts.medium, fontSize: fontSizes.sm, color: colors.textSecondary },
   chips: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
   chip: {
     fontFamily: fonts.medium,

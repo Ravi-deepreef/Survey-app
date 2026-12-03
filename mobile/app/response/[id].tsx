@@ -9,6 +9,8 @@ import { QuestionDrawer } from '../../src/components/QuestionDrawer';
 import { QuestionView } from '../../src/components/QuestionView';
 import { ReviewView } from '../../src/components/ReviewView';
 import { useUi } from '../../src/components/ui';
+import { useI18n } from '../../src/i18n';
+import { useCurrentSurvey } from '../../src/survey/load';
 import {
   hiddenAnsweredIds,
   nextVisibleIndex,
@@ -17,7 +19,6 @@ import {
 } from '../../src/logic/visibility';
 import type { AiAnswer, AnswerSource } from '../../src/logic/aiMachine';
 import {
-  getCurrentSurvey,
   setCurrentResponse,
   setLastSubmit,
   type AnswerValue,
@@ -36,7 +37,9 @@ export default function ResponseScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const ui = useUi();
-  const loaded = getCurrentSurvey();
+  const { t } = useI18n();
+  // Reloads in the new language if it changed after the survey was loaded (same question ids).
+  const loaded = useCurrentSurvey();
 
   const [response, setResponse] = useState<ResponseDetail | null>(null);
   const [answers, setAnswers] = useState<Answers>({});
@@ -102,7 +105,7 @@ export default function ResponseScreen() {
     const i = indexRef.current;
     const q = questions[i];
     if (!force && q.required && !current[q.id]) {
-      setError('Answer this question to continue');
+      setError(t('question.errors.required'));
       return;
     }
     setError(null);
@@ -133,7 +136,7 @@ export default function ResponseScreen() {
       setLastSubmit(res);
       router.replace('/done');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Submit failed');
+      setError(e instanceof Error ? e.message : t('question.errors.submitFailed'));
     } finally {
       setSubmitting(false);
     }

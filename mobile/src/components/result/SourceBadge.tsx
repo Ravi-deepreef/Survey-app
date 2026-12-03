@@ -3,6 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { useI18n } from '../../i18n';
 import type { AnswerSource } from '../../logic/aiMachine';
 import { fonts, useColors } from '../../theme';
 import { sourceBadge } from './helpers';
@@ -12,15 +13,17 @@ import { useMotionEnabled, useResultTokens } from './tokens';
 export function SourceBadge({ source }: { source: AnswerSource | undefined }) {
   const colors = useColors();
   const t = useResultTokens();
+  const { t: tr } = useI18n();
   const b = sourceBadge(source);
+  const text = tr(`source.${b.tone}`);
   const fg = b.tone === 'ai' ? t.aiText : b.tone === 'confirmed' ? t.warningText : colors.textSecondary;
   const content = (
     <>
       <Ionicons name={b.icon} size={12} color={fg} />
-      <Text style={[styles.text, { color: fg }]}>{b.label}</Text>
+      <Text style={[styles.text, { color: fg }]}>{text}</Text>
     </>
   );
-  const label = `Answered by: ${b.label}`;
+  const label = tr('source.answeredBy', { label: text });
   if (b.tone === 'ai') {
     return (
       <LinearGradient
