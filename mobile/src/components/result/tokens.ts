@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Platform, useColorScheme } from 'react-native';
+import { AccessibilityInfo, Platform } from 'react-native';
+import { appColorScheme } from '../../theme';
 
 /**
  * Extra M12/M13 colours from docs/mockups/project/M12-review.dc.html and
@@ -58,7 +59,7 @@ const dark: ResultTokens = {
 };
 
 export function useResultTokens(): ResultTokens {
-  return useColorScheme() === 'dark' ? dark : light;
+  return appColorScheme() === 'dark' ? dark : light;
 }
 
 export const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });

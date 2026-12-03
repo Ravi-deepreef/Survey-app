@@ -1,4 +1,3 @@
-import { useColorScheme } from 'react-native';
 
 /**
  * Design tokens from docs/PROJECT_CONTEXT.md ("Design tokens") and the
@@ -71,9 +70,18 @@ export const darkColors: Colors = {
   danger: '#F87171',
 };
 
-/** Light or dark palette, following the device colour scheme. */
+/**
+ * The app is light-only (product decision): it ignores the phone's dark mode.
+ * Expo Go doesn't honour app.json "userInterfaceStyle", so this is enforced here.
+ * darkColors is kept so dark mode can be re-enabled later by changing this one function.
+ */
+export function appColorScheme(): 'light' | 'dark' {
+  return 'light';
+}
+
+/** The app's palette (always light, see appColorScheme). */
 export function useColors(): Colors {
-  return useColorScheme() === 'dark' ? darkColors : colors;
+  return appColorScheme() === 'dark' ? darkColors : colors;
 }
 
 export const radius = {

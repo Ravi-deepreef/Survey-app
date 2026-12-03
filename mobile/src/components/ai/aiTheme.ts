@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, useColorScheme } from 'react-native';
+import { AccessibilityInfo } from 'react-native';
+import { appColorScheme } from '../../theme';
 
 /**
  * AI-only accent tokens from the M07–M11 mockups (violet → fuchsia). Kept here, next to the
@@ -64,7 +65,7 @@ const dark: AiColors = {
 };
 
 export function useAiColors(): AiColors {
-  return useColorScheme() === 'dark' ? dark : light;
+  return appColorScheme() === 'dark' ? dark : light;
 }
 
 /** Jest drives the screens with real timers; looping animations would never settle there. */

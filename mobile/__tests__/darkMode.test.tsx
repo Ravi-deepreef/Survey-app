@@ -55,9 +55,17 @@ describe('dark mode (X9)', () => {
     expect(await background()).toBe(colors.background);
   });
 
-  it('switches to the dark palette when the system scheme is dark', async () => {
+  // Product decision: the app is light-only, even when the phone is in dark mode
+  // (Expo Go ignores app.json "userInterfaceStyle"). darkColors is kept for later.
+  it('stays light when the system scheme is dark', async () => {
     useColorSchemeMock.mockReturnValue('dark');
-    expect(await background()).toBe(darkColors.background);
+    expect(await background()).toBe(colors.background);
+  });
+
+  it('AI-mode and result colours are light too when the phone is dark', () => {
+    useColorSchemeMock.mockReturnValue('dark');
+    const { appColorScheme } = jest.requireActual('../src/theme');
+    expect(appColorScheme()).toBe('light');
   });
 
   it('darkColors has the same keys as colors', () => {
