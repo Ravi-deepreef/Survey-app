@@ -15,6 +15,7 @@ export const app: { en: Record<string, string>; hi: Record<string, string> } = {
     'common.back': 'Back',
 
     // M01 Login
+    'login.language': 'Language',
     'login.title': 'Surveyor sign in',
     'login.subtitle': 'Use the credentials from your field supervisor.',
     'login.username': 'Username',
@@ -157,6 +158,7 @@ export const app: { en: Record<string, string>; hi: Record<string, string> } = {
     'common.signOut': 'साइन आउट',
     'common.back': 'वापस',
 
+    'login.language': 'भाषा',
     'login.title': 'सर्वेयर साइन इन',
     'login.subtitle': 'अपने फ़ील्ड सुपरवाइज़र से मिले यूज़रनेम और पासवर्ड का उपयोग करें।',
     'login.username': 'यूज़रनेम',

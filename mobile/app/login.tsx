@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
 import { useAuth } from '../src/auth/AuthProvider';
-import { useI18n } from '../src/i18n';
+import { LANGUAGES, useI18n } from '../src/i18n';
 import { colors, fonts, fontSizes, radius, sizes, spacing } from '../src/theme';
 
 const schema = z.object({
@@ -22,7 +22,7 @@ const NOT_SURVEYOR = 'This app is for surveyors. Use the web console.';
 
 export default function LoginScreen() {
   const { status, user, login } = useAuth();
-  const { t } = useI18n();
+  const { t, lang, ready, hasChosen, setLang } = useI18n();
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const {
@@ -34,6 +34,10 @@ export default function LoginScreen() {
   if (status === 'signed-in') {
     return <Redirect href={user.must_change_password ? '/change-password' : '/'} />;
   }
+  // Wait for the saved language so the screen never flashes in English first.
+  if (!ready) return null;
+  // First launch on this device: pick a language before signing in.
+  if (!hasChosen) return <Redirect href="/language" />;
 
   const onSubmit = handleSubmit(async ({ username, password }) => {
     setError(null);
@@ -47,6 +51,27 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
+      {/* Switch language without leaving login (e.g. a shared phone). Names stay in their own script. */}
+      <View accessibilityRole="radiogroup" accessibilityLabel={t('login.language')} style={styles.langSwitch}>
+        {LANGUAGES.map((l, i) => {
+          const on = l.code === lang;
+          return (
+            <View key={l.code} style={styles.langItem}>
+              {i > 0 && <Text style={styles.langDivider}>|</Text>}
+              <Pressable
+                accessibilityRole="radio"
+                accessibilityLabel={l.nativeName}
+                accessibilityState={{ checked: on }}
+                hitSlop={8}
+                onPress={() => !on && setLang(l.code)}
+                style={[styles.langOption, on && styles.langOptionOn]}
+              >
+                <Text style={[styles.langText, on && styles.langTextOn]}>{l.nativeName}</Text>
+              </Pressable>
+            </View>
+          );
+        })}
+      </View>
       <View style={styles.brand}>
         <View style={styles.logo} />
         <Text style={styles.brandName}>Survey-app</Text>
@@ -131,7 +156,14 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.xl },
-  brand: { alignItems: 'center', marginTop: spacing.xxxl, gap: spacing.md },
+  langSwitch: { flexDirection: 'row', alignSelf: 'flex-end', alignItems: 'center', marginTop: spacing.lg },
+  langItem: { flexDirection: 'row', alignItems: 'center' },
+  langDivider: { fontFamily: fonts.regular, fontSize: fontSizes.md, color: colors.borderStrong, marginHorizontal: spacing.xs },
+  langOption: { paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.md },
+  langOptionOn: { backgroundColor: colors.primaryTint },
+  langText: { fontFamily: fonts.medium, fontSize: fontSizes.md, color: colors.muted },
+  langTextOn: { fontFamily: fonts.semibold, color: colors.primary },
+  brand: { alignItems: 'center', marginTop: spacing.xl, gap: spacing.md },
   logo: { width: 64, height: 64, borderRadius: radius.card, backgroundColor: colors.primary },
   brandName: { fontFamily: fonts.bold, fontSize: fontSizes.lg, color: colors.text },
   title: {
