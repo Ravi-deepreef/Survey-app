@@ -10,7 +10,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '../api/client';
-import { speechLocale, translate, useI18n, type Lang } from '../i18n';
+import { translate, useI18n, type Lang } from '../i18n';
 import {
   aiReducer,
   initialAiState,
@@ -40,6 +40,7 @@ import { Countdown, useSecondsLeft } from './ai/Countdown';
 import { ListeningOrb, RecTimer, useElapsed } from './ai/Live';
 import { FadeIn, Pop, usePulse } from './ai/Motion';
 import { SoundWave, SpeakingVisual } from './ai/SoundWave';
+import { speakIn } from './ai/voice';
 import { shouldShowVoiceHint } from './ai/voiceHint';
 import { File } from 'expo-file-system';
 
@@ -71,7 +72,7 @@ const spoken = (q: Question, lang: Lang) =>
 export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance, onManual }: Props) {
   const colors = useColors();
   const ai = useAiColors();
-  const { lang, t } = useI18n();
+  const { lang, ready, t } = useI18n();
   const s = useMemo(() => makeStyles(colors, ai), [colors, ai]);
   const [state, dispatch] = useReducer(aiReducer, q.id, (id) => initialAiState(id, threshold));
   const recorder = useAudioRecorder(RECORDING_OPTIONS);
@@ -98,16 +99,18 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
   // SPEAKING / RE-ASK: read the question + options aloud.
   useEffect(() => {
     if (state.status !== 'speaking' && state.status !== 'reask') return;
+    // Wait for the saved language: speaking Hindi text with the English voice is unintelligible.
+    if (!ready) return;
     const intro = state.status === 'reask' ? `${translate(lang, 'ai.speak.repeat')} ` : '';
     setSpeechStartedAt(Date.now());
-    Speech.speak(intro + spoken(q, lang), {
-      language: speechLocale(lang),
+    const cancel = speakIn(lang, intro + spoken(q, lang), {
       onDone: () => dispatch({ type: 'SPEECH_DONE' }),
     });
     return () => {
+      cancel();
       Speech.stop();
     };
-  }, [state.status, state.attempts, q, lang]);
+  }, [state.status, state.attempts, q, lang, ready]);
 
   // LISTENING: record until Stop or the time limit.
   useEffect(() => {
@@ -144,9 +147,7 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
     if (state.status !== 'captured' || !state.answer || savedFor.current === state.answer) return;
     savedFor.current = state.answer;
     onSave(state.answer);
-    Speech.speak(translate(lang, 'ai.speak.gotIt', { answer: answerLabel(q, state.answer.value) }), {
-      language: speechLocale(lang),
-    });
+    speakIn(lang, translate(lang, 'ai.speak.gotIt', { answer: answerLabel(q, state.answer.value) }));
     advanceTimer.current = setTimeout(() => onAdvance(), ADVANCE_AFTER_MS);
     return () => {
       if (advanceTimer.current) clearTimeout(advanceTimer.current);
