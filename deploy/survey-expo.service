@@ -1,0 +1,26 @@
+# Expo dev server for Expo Go, running on the demo server.
+# Install: see deploy/expo-on-server.md. Replace 3.110.196.140 below with the server's
+# CURRENT public IP (or its Elastic IP) in BOTH lines, then:
+#   sudo cp /opt/survey-app/deploy/survey-expo.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now survey-expo
+[Unit]
+Description=Survey-app Expo dev server (Expo Go)
+After=network-online.target survey-api.service
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/opt/survey-app/mobile
+# Non-interactive mode (no keyboard prompts, no watch-mode questions)
+Environment=CI=1
+# The address Expo Go phones are told to download the app bundle from
+Environment=REACT_NATIVE_PACKAGER_HOSTNAME=3.110.196.140
+# The API the app calls (nginx on port 80 proxies /api to the backend). Overrides mobile/.env.
+Environment=EXPO_PUBLIC_API_URL=http://3.110.196.140/api
+Environment=NODE_OPTIONS=--max-old-space-size=2048
+ExecStart=/usr/bin/npx expo start --lan --port 8081
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
