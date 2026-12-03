@@ -20,11 +20,37 @@ def _option_ids(question: Question) -> list[str]:
     return [str(o["id"]) for o in question.options or []]
 
 
-def build_prompt(question: Question) -> str:
+HINDI_INSTRUCTIONS = """Language: the respondent speaks Hindi (they may mix in English words).
+- Write "transcript" in the language actually spoken: Hindi in Devanagari script, English
+  words in English. Do not translate the transcript.
+- Hindi answers: "हाँ", "हां", "जी हाँ", "जी", "हाँ जी", "बिल्कुल" mean Yes; "नहीं", "ना",
+  "नहीं जी" mean No; "पता नहीं", "मालूम नहीं", "नहीं पता" mean Don't know; "सही" means True,
+  "गलत" means False.
+- Options are listed with their English label and, where available, the Hindi label shown
+  to the respondent. Match the spoken Hindi to either label by meaning.
+- reason stays in English.
+"""
+
+
+def _option_line(o: dict, hindi_labels: dict[str, str] | None) -> str:
+    label = o["label"]
+    hindi = (hindi_labels or {}).get(str(o["id"]))
+    if hindi and hindi != label:
+        label = f"{label} / {hindi}"
+    return f'- id "{o["id"]}": {label}'
+
+
+def build_prompt(
+    question: Question, language: str = "en", hindi_labels: dict[str, str] | None = None
+) -> str:
+    """``language="hi"`` adds Hindi instructions + synonyms; ``hindi_labels`` (option id ->
+    cached Hindi label) is shown next to the English label. Mapping still returns option ids."""
     multi = question.type == "multi_choice"
+    hindi = language == "hi"
     options = "\n".join(
-        f'- id "{o["id"]}": {o["label"]}' for o in question.options or []
+        _option_line(o, hindi_labels if hindi else None) for o in question.options or []
     )
+    language_block = f"\n{HINDI_INSTRUCTIONS}" if hindi else ""
     value_rule = (
         'This is a multi_choice question: set value to {"option_ids": [...]} with EVERY option '
         'the respondent named (e.g. "NGOs and the bank" -> both ids), at least one id.'
@@ -38,7 +64,7 @@ Question type: {question.type}
 Question: {question.text}
 Options (id: label):
 {options}
-
+{language_block}
 Instructions:
 1. Transcribe the respondent's speech in the audio (English, possibly Indian-accented or mixed
    with Hindi/Odia words) into "transcript".

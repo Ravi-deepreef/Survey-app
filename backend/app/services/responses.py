@@ -22,6 +22,7 @@ from app.schemas.responses import (
     SurveyorRef,
 )
 from app.schemas.surveys import QuestionOut
+from app.services import translation
 from app.services.surveys import latest_published
 from app.services.visibility import visible_question_ids
 
@@ -45,16 +46,33 @@ def _fillable(survey: Survey) -> SurveyVersion | None:
     return latest_published(survey) if survey.status == "active" else None
 
 
-def mobile_surveys(user: User) -> list[MobileSurveyItem]:
+def _translate(
+    db: Session | None, version: SurveyVersion, lang: str, gemini: Any
+) -> tuple[dict[str, str] | None, str | None]:
+    """(payload, error). English or any failure -> no payload (English content)."""
+    if lang == "en" or db is None:
+        return None, None
+    try:
+        return translation.get_translated_version(db, version, lang, gemini), None
+    except translation.TranslationError as exc:
+        return None, str(exc) or "Translation failed"
+
+
+def mobile_surveys(
+    user: User, db: Session | None = None, lang: str = "en", gemini: Any = None
+) -> list[MobileSurveyItem]:
+    """``lang="hi"``: titles from the per-version translation cache (failures stay English)."""
+    lang = translation.normalize_lang(lang)
     items = []
     for s in user.assigned_surveys:
         v = _fillable(s)
         if v is not None:
+            payload, _err = _translate(db, v, lang, gemini)
             items.append(
                 MobileSurveyItem(
                     id=s.id,
                     code=s.code,
-                    title=s.title,
+                    title=translation.localize(s.title, payload, "title"),
                     version_id=v.id,
                     version_name=v.version_name,
                     question_count=len(v.questions),
@@ -63,19 +81,44 @@ def mobile_surveys(user: User) -> list[MobileSurveyItem]:
     return items
 
 
-def mobile_survey_by_code(user: User, code: str) -> MobileSurveyDetail:
+def _localized_question(q: Question, payload: dict[str, str] | None) -> QuestionOut:
+    out = QuestionOut.model_validate(q)
+    if not payload:
+        return out
+    return out.model_copy(
+        update={
+            "text": translation.localize(q.text, payload, f"q{q.id}.text"),
+            "options": [
+                o.model_copy(
+                    update={"label": translation.localize(o.label, payload, f"q{q.id}.opt.{o.id}")}
+                )
+                for o in out.options
+            ],
+        }
+    )
+
+
+def mobile_survey_by_code(
+    user: User, code: str, db: Session | None = None, lang: str = "en", gemini: Any = None
+) -> MobileSurveyDetail:
+    """``lang="hi"``: title/intro/question text/option labels in Hindi (ids unchanged).
+    Translation failure -> English with ``lang="en"`` + ``translation_error`` (never 5xx)."""
     code = code.strip().upper()
     survey = next((s for s in user.assigned_surveys if s.code.upper() == code), None)
     version = _fillable(survey) if survey else None
     if survey is None or version is None:
         raise _err(404, "Survey not found")
+    lang = translation.normalize_lang(lang)
+    payload, error = _translate(db, version, lang, gemini)
     return MobileSurveyDetail(
+        lang=lang if payload is not None else "en",
+        translation_error=error,
         survey=MobileSurveyInfo(
             id=survey.id,
             code=survey.code,
-            title=survey.title,
+            title=translation.localize(survey.title, payload, "title"),
             description=survey.description,
-            intro_script=survey.intro_script,
+            intro_script=translation.localize(survey.intro_script, payload, "intro"),
         ),
         version=MobileVersionInfo(
             id=version.id,
@@ -83,7 +126,7 @@ def mobile_survey_by_code(user: User, code: str) -> MobileSurveyDetail:
             version_name=version.version_name,
             published_at=version.published_at,
         ),
-        questions=[QuestionOut.model_validate(q) for q in version.questions],
+        questions=[_localized_question(q, payload) for q in version.questions],
     )
 
 

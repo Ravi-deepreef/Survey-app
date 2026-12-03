@@ -140,3 +140,15 @@ class SurveyUpdate(BaseModel):
     intro_script: str | None = None
     code: str | None = None
     status: SurveyStatus | None = None
+
+
+class VersionTranslationOut(BaseModel):
+    """Cached translation of a version's content, keyed ``title``, ``intro``, ``q<id>.text``,
+    ``q<id>.opt.<option_id>``."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    version_id: int
+    lang: str
+    translations: dict[str, str] = Field(validation_alias="payload")
+    created_at: UTCDateTime
