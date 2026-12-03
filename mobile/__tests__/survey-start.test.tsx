@@ -77,8 +77,10 @@ beforeEach(async () => {
   });
   process.env.EXPO_PUBLIC_API_URL = 'http://api.test/api';
   await SecureStore.setItemAsync('survey.token', 'tok');
+  // Language already chosen on this device (see language.test.tsx for the first-run flow).
+  await SecureStore.setItemAsync('survey.language', 'en');
   serve('GET', '/auth/me', 200, surveyor);
-  serve('GET', '/mobile/surveys', 200, [listItem]);
+  serve('GET', '/mobile/surveys?lang=en', 200, [listItem]);
 });
 
 async function openSelectSurvey() {
@@ -122,7 +124,7 @@ describe('select survey (M02)', () => {
   });
 
   it('shows "code not found" for an unknown code', async () => {
-    serve('GET', '/mobile/surveys/by-code/SRV-XXXX', 404, { detail: 'Survey not found' });
+    serve('GET', '/mobile/surveys/by-code/SRV-XXXX?lang=en', 404, { detail: 'Survey not found' });
     await openSelectSurvey();
     await enterCode('srv-xxxx');
     expect(await screen.findByRole('alert')).toHaveTextContent(/Survey code not found/);
@@ -130,7 +132,7 @@ describe('select survey (M02)', () => {
   });
 
   it('picking a survey from the list opens respondent details', async () => {
-    serve('GET', '/mobile/surveys/by-code/SRV-NAB1', 200, loaded);
+    serve('GET', '/mobile/surveys/by-code/SRV-NAB1?lang=en', 200, loaded);
     await openSelectSurvey();
     await fireEvent.press(await screen.findByText(listItem.title));
     await fireEvent.press(screen.getByRole('button', { name: /start with SRV-NAB1/i }));
@@ -141,7 +143,7 @@ describe('select survey (M02)', () => {
 
 describe('respondent details (M03)', () => {
   async function openRespondent() {
-    serve('GET', '/mobile/surveys/by-code/SRV-NAB1', 200, loaded);
+    serve('GET', '/mobile/surveys/by-code/SRV-NAB1?lang=en', 200, loaded);
     await openSelectSurvey();
     await enterCode('SRV-NAB1');
     expect(await screen.findByText('Respondent name')).toBeOnTheScreen();

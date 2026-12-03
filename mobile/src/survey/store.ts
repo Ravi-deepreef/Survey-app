@@ -23,6 +23,12 @@ export type LoadedSurvey = {
   };
   version: { id: number; version_number: number; version_name: string; published_at: string | null };
   questions: Question[];
+  /** Language the content came back in (backend sets it when called with ?lang=). */
+  lang?: 'en' | 'hi';
+  /** Set by the backend when the requested translation failed; content is then English. */
+  translation_error?: string | boolean | null;
+  /** Language the app asked for (set by loadSurveyByCode), used to reload on a language change. */
+  requested_lang?: 'en' | 'hi';
 };
 
 let current: LoadedSurvey | null = null;

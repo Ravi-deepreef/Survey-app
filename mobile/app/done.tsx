@@ -5,11 +5,12 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api } from '../src/api/client';
-import { aiCapturedLabel, formatDuration, formatShortDate, getSubmitSummary } from '../src/components/result/helpers';
+import { formatDuration, formatShortDate, getSubmitSummary } from '../src/components/result/helpers';
 import { FadeInUp, SourceBadge } from '../src/components/result/SourceBadge';
 import { SuccessGlow, SuccessHero } from '../src/components/result/SuccessHero';
 import { mono, type ResultTokens, useResultTokens } from '../src/components/result/tokens';
 import { useUi } from '../src/components/ui';
+import { useI18n } from '../src/i18n';
 import { getCurrentResponse, getCurrentSurvey, getLastSubmit } from '../src/survey/store';
 import { fonts, fontSizes, radius, sizes, spacing, type Colors, useColors } from '../src/theme';
 
@@ -18,6 +19,7 @@ export default function DoneScreen() {
   const colors = useColors();
   const t = useResultTokens();
   const ui = useUi();
+  const { t: tr, lang } = useI18n();
   const styles = useMemo(() => makeStyles(colors, t), [colors, t]);
   const router = useRouter();
   const result = getLastSubmit();
@@ -37,7 +39,7 @@ export default function DoneScreen() {
   const name = respondent?.respondent_name;
   const rows: { label: string; value: ReactNode }[] = [
     {
-      label: 'Survey',
+      label: tr('done.survey'),
       value: (
         <View style={styles.inline}>
           <Text style={styles.code}>{loaded.survey.code}</Text>
@@ -47,21 +49,21 @@ export default function DoneScreen() {
         </View>
       ),
     },
-    { label: 'Duration', value: <Text style={styles.value}>{formatDuration(result.duration_seconds)}</Text> },
+    { label: tr('done.duration'), value: <Text style={styles.value}>{formatDuration(result.duration_seconds)}</Text> },
     ...(summary
       ? [
           {
-            label: 'AI-captured',
+            label: tr('done.aiCaptured'),
             value: (
               <View style={styles.inline}>
                 <SourceBadge source="ai" />
-                <Text style={styles.value}>{aiCapturedLabel(summary.ai, summary.answered)}</Text>
+                <Text style={styles.value}>{tr('done.aiOf', { ai: summary.ai, answered: summary.answered })}</Text>
               </View>
             ),
           },
         ]
       : []),
-    { label: 'Response ID', value: <Text style={styles.responseId}>{result.public_id}</Text> },
+    { label: tr('done.responseId'), value: <Text style={styles.responseId}>{result.public_id}</Text> },
   ];
 
   return (
@@ -73,13 +75,13 @@ export default function DoneScreen() {
         <SuccessHero />
         <FadeInUp delay={250}>
           <Text accessibilityRole="header" style={styles.title}>
-            Response submitted
+            {tr('done.title')}
           </Text>
-          <Text style={styles.sub}>{name ? `${name}’s response was saved.` : 'The response was saved.'}</Text>
+          <Text style={styles.sub}>{name ? tr('done.savedNamed', { name }) : tr('done.saved')}</Text>
         </FadeInUp>
 
         <FadeInUp delay={380} style={styles.card}>
-          <View accessibilityLabel="Response summary">
+          <View accessibilityLabel={tr('done.summary')}>
             {rows.map((r, i) => (
               <View key={r.label} style={[styles.row, i < rows.length - 1 && styles.rowDivider]}>
                 <Text style={styles.label}>{r.label}</Text>
@@ -96,9 +98,11 @@ export default function DoneScreen() {
                 <Feather name="users" size={18} color={colors.primary} />
               </View>
               <Text style={styles.todayText}>
-                Today: <Text style={{ fontFamily: fonts.bold }}>{today}</Text> responses collected
+                {tr('done.todayPrefix')}
+                <Text style={{ fontFamily: fonts.bold }}>{today}</Text>
+                {tr('done.todaySuffix')}
               </Text>
-              <Text style={styles.todayDate}>{formatShortDate(new Date())}</Text>
+              <Text style={styles.todayDate}>{formatShortDate(new Date(), lang)}</Text>
             </View>
           </FadeInUp>
         )}
@@ -107,21 +111,21 @@ export default function DoneScreen() {
       <View style={styles.footer}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="New respondent"
+          accessibilityLabel={tr('done.newRespondent')}
           onPress={() => router.replace('/respondent')}
           style={({ pressed }) => [styles.primary, pressed && { opacity: 0.9 }]}
         >
           <Feather name="plus" size={20} color={colors.onPrimary} />
-          <Text style={ui.primaryText}>New respondent</Text>
+          <Text style={ui.primaryText}>{tr('done.newRespondent')}</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Change survey"
+          accessibilityLabel={tr('done.changeSurvey')}
           onPress={() => router.replace('/')}
           style={({ pressed }) => [styles.secondary, pressed && { backgroundColor: colors.surfaceMuted }]}
         >
           <Feather name="clipboard" size={20} color={colors.text} />
-          <Text style={ui.secondaryText}>Change survey</Text>
+          <Text style={ui.secondaryText}>{tr('done.changeSurvey')}</Text>
         </Pressable>
       </View>
     </SafeAreaView>

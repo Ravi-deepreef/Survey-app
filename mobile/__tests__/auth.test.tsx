@@ -20,6 +20,8 @@ beforeEach(async () => {
   fetchMock.mockReset();
   process.env.EXPO_PUBLIC_API_URL = 'http://api.test/api';
   await SecureStore.deleteItemAsync('survey.token');
+  // Language already chosen on this device, so sign-in goes straight to survey selection.
+  await SecureStore.setItemAsync('survey.language', 'en');
 });
 
 async function openLogin() {

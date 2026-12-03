@@ -49,11 +49,18 @@ export const aiCapturedLabel = (ai: number, answered: number) => `${ai} of ${ans
 /** "Skipped – condition not met (Q5 = No)" → "Skipped – Q5 = No" */
 export const shortSkipReason = (reason: string) => reason.replace(/condition not met \((.*)\)$/, '$1');
 
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DAYS = {
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  hi: ['रवि', 'सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि'],
+};
+const MONTHS = {
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  hi: ['जन॰', 'फ़र॰', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुल॰', 'अग॰', 'सित॰', 'अक्टू॰', 'नव॰', 'दिस॰'],
+};
 
-/** "Mon 30 Nov" (locale-independent, matches the mockup). */
-export const formatShortDate = (d: Date) => `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+/** "Mon 30 Nov" / "सोम 30 नव॰" (no Intl dependency, matches the mockup). */
+export const formatShortDate = (d: Date, lang: 'en' | 'hi' = 'en') =>
+  `${DAYS[lang][d.getDay()]} ${d.getDate()} ${MONTHS[lang][d.getMonth()]}`;
 
 // ---- What M12 hands to M13 (the submit API doesn't return answer sources) ----
 

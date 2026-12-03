@@ -2,7 +2,9 @@ import { useMemo } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { answerLabel, isVisible, skipReason, type Answers } from '../logic/visibility';
+import { useI18n } from '../i18n';
+import { answerLabel, isVisible, type Answers } from '../logic/visibility';
+import { skipReason } from '../survey/text';
 import type { LoadedSurvey } from '../survey/store';
 import { fonts, fontSizes, radius, spacing, type Colors, useColors } from '../theme';
 import { formatMobile, useUi } from './ui';
@@ -22,6 +24,7 @@ type Props = {
 export function QuestionDrawer({ visible, survey, respondent, answers, current, onClose, onJump, onReview }: Props) {
   const colors = useColors();
   const ui = useUi();
+  const { t } = useI18n();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const qs = survey.questions;
   const visibleQs = qs.filter((q) => isVisible(q, qs, answers));
@@ -46,7 +49,7 @@ export function QuestionDrawer({ visible, survey, respondent, answers, current, 
                 <Text style={styles.muted}>{survey.version.version_name}</Text>
               </View>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close question list" onPress={onClose} hitSlop={12}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('drawer.close')} onPress={onClose} hitSlop={12}>
               <Text style={styles.close}>✕</Text>
             </Pressable>
           </View>
@@ -63,10 +66,8 @@ export function QuestionDrawer({ visible, survey, respondent, answers, current, 
           )}
 
           <View style={styles.summary}>
-            <Text style={styles.bold}>
-              {answered} of {visibleQs.length} answered
-            </Text>
-            <Text style={styles.muted}>{skipped} skipped</Text>
+            <Text style={styles.bold}>{t('drawer.answered', { answered, total: visibleQs.length })}</Text>
+            <Text style={styles.muted}>{t('drawer.skipped', { count: skipped })}</Text>
           </View>
 
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, gap: spacing.xs }}>
@@ -81,7 +82,7 @@ export function QuestionDrawer({ visible, survey, respondent, answers, current, 
                       <Text style={[styles.qText, styles.struck]} numberOfLines={1}>
                         {q.text}
                       </Text>
-                      <Text style={styles.small}>{skipReason(q, qs, answers)}</Text>
+                      <Text style={styles.small}>{skipReason(t, q, qs, answers)}</Text>
                     </View>
                     <Text style={styles.muted}>⊖</Text>
                   </View>
@@ -92,7 +93,7 @@ export function QuestionDrawer({ visible, survey, respondent, answers, current, 
                 <Pressable
                   key={q.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`Question ${i + 1}: ${q.text}`}
+                  accessibilityLabel={t('drawer.questionA11y', { n: i + 1, text: q.text })}
                   onPress={() => onJump(i)}
                   style={[styles.row, isCurrent && styles.current]}
                 >
@@ -102,7 +103,7 @@ export function QuestionDrawer({ visible, survey, respondent, answers, current, 
                       {q.text}
                     </Text>
                     {isCurrent ? (
-                      <Text style={styles.currentTag}>Current</Text>
+                      <Text style={styles.currentTag}>{t('drawer.current')}</Text>
                     ) : label ? (
                       <Text style={styles.answer}>{label}</Text>
                     ) : null}
@@ -114,8 +115,8 @@ export function QuestionDrawer({ visible, survey, respondent, answers, current, 
           </ScrollView>
 
           <View style={{ padding: spacing.lg }}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Review answers" onPress={onReview} style={ui.primaryBtn}>
-              <Text style={ui.primaryText}>Review answers</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('drawer.review')} onPress={onReview} style={ui.primaryBtn}>
+              <Text style={ui.primaryText}>{t('drawer.review')}</Text>
             </Pressable>
           </View>
         </SafeAreaView>
