@@ -9,6 +9,7 @@ from app.db import get_db
 from app.deps import get_current_user
 from app.models import User
 from app.schemas.auth import LoginRequest, TokenResponse, UserOut
+from app.schemas.users import canonical_username
 from app.security import create_access_token, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -21,7 +22,7 @@ def login(
     settings: Settings = Depends(get_settings),
 ) -> TokenResponse:
     """Username + password -> JWT (7 days if ``remember``, else 8 hours)."""
-    user = db.scalar(select(User).where(User.username == body.username.strip()))
+    user = db.scalar(select(User).where(User.username == canonical_username(body.username)))
     if user is None or not verify_password(body.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

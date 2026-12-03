@@ -1,12 +1,19 @@
 """Schemas for surveyor management (W07, docs/api-examples.json "/api/users")."""
 
 import re
+import unicodedata
 
 from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.surveys import UTCDateTime
 
-USERNAME_RE = re.compile(r"^[a-z0-9._-]{1,64}$")
+# Lowercase English letters, digits, . _ - and Hindi (Devanagari block U+0900-U+097F).
+USERNAME_RE = re.compile(r"^[a-z0-9._ऀ-ॿ-]{1,64}$")
+
+
+def canonical_username(v: str) -> str:
+    """Trimmed and Unicode-NFC, so a Hindi name typed on any keyboard matches the stored one."""
+    return unicodedata.normalize("NFC", v.strip())
 
 
 class UserCreate(BaseModel):
@@ -28,10 +35,11 @@ class UserCreate(BaseModel):
     @field_validator("username")
     @classmethod
     def _check_username(cls, v: str) -> str:
-        v = v.strip().lower()
+        v = canonical_username(v).lower()
         if not USERNAME_RE.match(v):
             raise ValueError(
-                "Username must be 1-64 lowercase letters, digits, dots, dashes or underscores"
+                "Username must be 1-64 lowercase English or Hindi letters, digits, dots, "
+                "dashes or underscores"
             )
         return v
 

@@ -12,6 +12,12 @@ describe('surveyors utils', () => {
     expect(validateSurveyor({ name: 'A', username: 'deepak.mishra', password: '12345678' })).toEqual({})
   })
 
+  it('accepts Hindi usernames (same rule as the backend)', () => {
+    expect(validateSurveyor({ name: 'सुनीता देवी', username: 'सुनीता', password: '12345678' })).toEqual({})
+    expect(validateSurveyor({ name: 'A', username: 'सुनीता देवी', password: '12345678' })).toHaveProperty('username')
+    expect(validateSurveyor({ name: 'A', username: 'சுனிதா', password: '12345678' })).toHaveProperty('username')
+  })
+
   it('generates passwords, initials and relative times', () => {
     expect(generatePassword()).toMatch(/^[A-Za-z0-9]{12}$/)
     expect(initials('Anita Sharma')).toBe('AS')
