@@ -132,6 +132,21 @@ describe('AI mode (M4)', () => {
     expect(text).toContain('No');
   });
 
+  it('speaks English with the Indian English voice and sends language=en', async () => {
+    interpret.push(heard('q1_no', 0.94, 'nahi'));
+    await startAi();
+    const [text, options] = (Speech.speak as jest.Mock).mock.calls.at(-1);
+    expect(options.language).toBe('en-IN');
+    expect(text).toContain('Options:');
+    await answerOnce();
+    await screen.findByText('Got it: No');
+    expect(appendSpy.mock.calls.filter(([name]) => name === 'language').at(-1)?.[1]).toBe('en');
+    expect((Speech.speak as jest.Mock).mock.calls.at(-1)).toEqual([
+      'Got it: No',
+      expect.objectContaining({ language: 'en-IN' }),
+    ]);
+  });
+
   it('goes to listening when speech finishes', async () => {
     await startAi();
     const [, options] = (Speech.speak as jest.Mock).mock.calls.at(-1);
