@@ -1,5 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
-import { Redirect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,7 +10,9 @@ import { colors, fonts, fontSizes, radius, sizes, spacing } from '../src/theme';
 
 const SUB_LABEL: Record<Lang, string> = { en: 'language.englishSub', hi: 'language.hindiSub' };
 
-// Language choice: after sign-in until one is chosen, and from "Change language" on M02.
+// Language choice. Shown on first launch before login (so login is already in the chosen
+// language), after sign-in for an older install that never saved one, and from
+// "Change language" on M02. Continue goes back, or to "/" (login when signed out).
 export default function LanguageScreen() {
   const { status } = useAuth();
   const { lang, hasChosen, setLang } = useI18n();
@@ -19,7 +21,6 @@ export default function LanguageScreen() {
   const [busy, setBusy] = useState(false);
 
   if (status === 'loading') return null;
-  if (status === 'signed-out') return <Redirect href="/login" />;
 
   const chosen = LANGUAGES.find((l) => l.code === selected)!;
   const continueLabel = translate(selected, 'language.continueIn', { language: chosen.nativeName });
