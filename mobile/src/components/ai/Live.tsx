@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 
+import { useI18n } from '../../i18n';
 import { fonts, useColors } from '../../theme';
 import { formatClock, meterLevel } from './aiUi';
 import { MicOrb } from './MicOrb';
@@ -24,6 +25,7 @@ export function useElapsed(startedAt: number | null, stoppedAt: number | null = 
 export function RecTimer({ startedAt, stoppedAt }: { startedAt: number | null; stoppedAt: number | null }) {
   const ai = useAiColors();
   const colors = useColors();
+  const { t } = useI18n();
   const ms = useElapsed(startedAt, stoppedAt);
   const dot = usePulse(1, 0.35, 1200, stoppedAt === null && startedAt !== null);
   const clock = formatClock(ms);
@@ -32,7 +34,7 @@ export function RecTimer({ startedAt, stoppedAt }: { startedAt: number | null; s
     <View
       accessible
       accessibilityRole="timer"
-      accessibilityLabel={`Recording time ${secs} second${secs === 1 ? '' : 's'}`}
+      accessibilityLabel={t(secs === 1 ? 'ai.recordingTime.one' : 'ai.recordingTime.other', { secs })}
       style={[styles.timer, { backgroundColor: colors.surfaceMuted }]}
     >
       <Animated.View style={[styles.recDot, { backgroundColor: ai.recDot, opacity: dot }]} />

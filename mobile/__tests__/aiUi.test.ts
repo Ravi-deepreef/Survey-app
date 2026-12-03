@@ -2,9 +2,14 @@ import {
   confidenceLabel,
   estimateSpeechMs,
   formatClock,
+  hasVoiceFor,
+  joinOr,
   meterLevel,
   sayHint,
+  splitTemplate,
+  spokenQuestion,
 } from '../src/components/ai/aiUi';
+import { ai } from '../src/i18n/strings/ai';
 
 describe('formatClock', () => {
   it('formats milliseconds as m:ss', () => {
@@ -70,5 +75,73 @@ describe('sayHint', () => {
 
   it('asks for one or more options for a multi choice question', () => {
     expect(sayHint('multi_choice', ['NGOs', 'Banks'])).toBe('Say one or more options');
+  });
+});
+
+describe('Hindi helpers', () => {
+  it('labels confidence in Hindi', () => {
+    expect(confidenceLabel(0.92, 0.7, 'hi')).toBe('92% विश्वास');
+    expect(confidenceLabel(0.48, 0.7, 'hi')).toBe('कम · 48%');
+  });
+
+  it('builds the say hint from the option labels in Hindi', () => {
+    expect(sayHint('single_choice', ['हाँ', 'नहीं'], 'hi')).toBe('हाँ या नहीं बोलें');
+    expect(sayHint('single_choice', ['सही', 'गलत', 'पता नहीं'], 'hi')).toBe('सही, गलत या पता नहीं बोलें');
+    expect(sayHint('multi_choice', ['NGO', 'बैंक'], 'hi')).toBe('एक या अधिक विकल्प बोलें');
+  });
+});
+
+describe('joinOr', () => {
+  it('joins labels with commas and a final "or" per language', () => {
+    expect(joinOr([], 'en')).toBe('');
+    expect(joinOr(['Yes'], 'en')).toBe('Yes');
+    expect(joinOr(['Yes', 'No'], 'en')).toBe('Yes or No');
+    expect(joinOr(['A', 'B', 'C'], 'en')).toBe('A, B or C');
+    expect(joinOr(['हाँ', 'नहीं'], 'hi')).toBe('हाँ या नहीं');
+  });
+});
+
+describe('spokenQuestion', () => {
+  it('reads the question then the options with English connectives', () => {
+    expect(spokenQuestion('Do you save?', ['Yes', 'No'], 'en')).toBe('Do you save? Options: Yes or No.');
+  });
+
+  it('uses Hindi connectives for Hindi', () => {
+    expect(spokenQuestion('क्या आप बचत करते हैं?', ['हाँ', 'नहीं'], 'hi')).toBe(
+      'क्या आप बचत करते हैं? विकल्प: हाँ या नहीं।',
+    );
+  });
+
+  it('skips the options part when there are none', () => {
+    expect(spokenQuestion('Name?', [], 'en')).toBe('Name?');
+  });
+});
+
+describe('hasVoiceFor', () => {
+  const v = (language: string) => ({ language });
+  it('finds a voice for the language (any region, - or _)', () => {
+    expect(hasVoiceFor([v('en-US'), v('hi-IN')], 'hi')).toBe(true);
+    expect(hasVoiceFor([v('hi_IN')], 'hi')).toBe(true);
+    expect(hasVoiceFor([v('HI')], 'hi')).toBe(true);
+  });
+
+  it('is false when no voice matches', () => {
+    expect(hasVoiceFor([v('en-US'), v('en-IN')], 'hi')).toBe(false);
+    expect(hasVoiceFor([], 'en')).toBe(false);
+  });
+});
+
+describe('splitTemplate', () => {
+  it('splits around a placeholder wherever it sits', () => {
+    expect(splitTemplate('Got it: {answer}', 'answer')).toEqual(['Got it: ', '']);
+    expect(splitTemplate('{options} बोलें', 'options')).toEqual(['', ' बोलें']);
+    expect(splitTemplate('No placeholder', 'x')).toEqual(['No placeholder', '']);
+  });
+});
+
+describe('AI strings', () => {
+  it('have the same keys in English and Hindi, all prefixed ai.', () => {
+    expect(Object.keys(ai.hi).sort()).toEqual(Object.keys(ai.en).sort());
+    expect(Object.keys(ai.en).every((k) => k.startsWith('ai.'))).toBe(true);
   });
 });

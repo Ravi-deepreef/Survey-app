@@ -10,6 +10,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '../api/client';
+import { speechLocale, translate, useI18n, type Lang } from '../i18n';
 import {
   aiReducer,
   initialAiState,
@@ -25,12 +26,21 @@ import { AiChip } from './ai/AiBadge';
 import { AiGradient, Sparkle } from './ai/AiGradient';
 import { MutedOptions, PickOptions, ResultOptions } from './ai/AiOptions';
 import { useAiColors, type AiColors } from './ai/aiTheme';
-import { confidenceLabel, estimateSpeechMs, formatClock, sayHint, SPEECH_CHARS_PER_SECOND } from './ai/aiUi';
+import {
+  confidenceLabel,
+  estimateSpeechMs,
+  formatClock,
+  sayHint,
+  SPEECH_CHARS_PER_SECOND,
+  splitTemplate,
+  spokenQuestion,
+} from './ai/aiUi';
 import { BottomSheet } from './ai/BottomSheet';
 import { Countdown, useSecondsLeft } from './ai/Countdown';
 import { ListeningOrb, RecTimer, useElapsed } from './ai/Live';
 import { FadeIn, Pop, usePulse } from './ai/Motion';
 import { SoundWave, SpeakingVisual } from './ai/SoundWave';
+import { shouldShowVoiceHint } from './ai/voiceHint';
 import { File } from 'expo-file-system';
 
 const RECORD_LIMIT_MS = 8000; // spec §8.1: tap-to-stop or ~8 s timeout
@@ -48,12 +58,20 @@ type Props = {
   onManual: () => void;
 };
 
-const spoken = (q: Question) => `${q.text} Options: ${q.options.map((o) => o.label).join(', ')}.`;
+// The question text and labels arrive already in the surveyor's language (?lang=);
+// only the connectives ("Options:", "or") come from strings/ai.ts.
+const spoken = (q: Question, lang: Lang) =>
+  spokenQuestion(
+    q.text,
+    q.options.map((o) => o.label),
+    lang,
+  );
 
 /** M07 speaking · M08 listening · M09 captured · M10 re-ask · M11 surveyor confirm. */
 export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance, onManual }: Props) {
   const colors = useColors();
   const ai = useAiColors();
+  const { lang, t } = useI18n();
   const s = useMemo(() => makeStyles(colors, ai), [colors, ai]);
   const [state, dispatch] = useReducer(aiReducer, q.id, (id) => initialAiState(id, threshold));
   const recorder = useAudioRecorder(RECORDING_OPTIONS);
@@ -66,17 +84,30 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
   const [speechStartedAt, setSpeechStartedAt] = useState<number | null>(null);
   const [recStartedAt, setRecStartedAt] = useState<number | null>(null);
   const [recStoppedAt, setRecStoppedAt] = useState<number | null>(null);
+  // One-time hint when the phone has no voice for the language (speech still falls back).
+  const [voiceHint, setVoiceHint] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    shouldShowVoiceHint(lang).then((show) => alive && show && setVoiceHint(true));
+    return () => {
+      alive = false;
+    };
+  }, [lang]);
 
   // SPEAKING / RE-ASK: read the question + options aloud.
   useEffect(() => {
     if (state.status !== 'speaking' && state.status !== 'reask') return;
-    const intro = state.status === 'reask' ? 'Sorry, could you repeat? ' : '';
+    const intro = state.status === 'reask' ? `${translate(lang, 'ai.speak.repeat')} ` : '';
     setSpeechStartedAt(Date.now());
-    Speech.speak(intro + spoken(q), { language: 'en-IN', onDone: () => dispatch({ type: 'SPEECH_DONE' }) });
+    Speech.speak(intro + spoken(q, lang), {
+      language: speechLocale(lang),
+      onDone: () => dispatch({ type: 'SPEECH_DONE' }),
+    });
     return () => {
       Speech.stop();
     };
-  }, [state.status, state.attempts, q]);
+  }, [state.status, state.attempts, q, lang]);
 
   // LISTENING: record until Stop or the time limit.
   useEffect(() => {
@@ -88,7 +119,7 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
     (async () => {
       try {
         const perm = await requestRecordingPermissionsAsync();
-        if (!perm.granted) throw new Error('Microphone permission is needed for AI mode');
+        if (!perm.granted) throw new Error(t('ai.error.micPermission'));
         await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
         await recorder.prepareToRecordAsync();
         if (cancelled) return;
@@ -113,12 +144,14 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
     if (state.status !== 'captured' || !state.answer || savedFor.current === state.answer) return;
     savedFor.current = state.answer;
     onSave(state.answer);
-    Speech.speak(`Got it: ${answerLabel(q, state.answer.value)}`, { language: 'en-IN' });
+    Speech.speak(translate(lang, 'ai.speak.gotIt', { answer: answerLabel(q, state.answer.value) }), {
+      language: speechLocale(lang),
+    });
     advanceTimer.current = setTimeout(() => onAdvance(), ADVANCE_AFTER_MS);
     return () => {
       if (advanceTimer.current) clearTimeout(advanceTimer.current);
     };
-  }, [state.status, state.answer, q, onSave, onAdvance]);
+  }, [state.status, state.answer, q, onSave, onAdvance, lang]);
 
   // SKIPPED: move on without an answer.
   useEffect(() => {
@@ -150,6 +183,8 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
     // rejects a filename argument for non-Blob values.)
     form.append('audio', new File(recorder.uri ?? '') as unknown as Blob);
     form.append('question_id', String(q.id));
+    // The respondent's language, so the backend tells Gemini (transcript comes back in that script).
+    form.append('language', lang);
     try {
       const result = await api<InterpretResult>('/ai/interpret', { method: 'POST', body: form });
       dispatch({ type: 'RESULT', result });
@@ -175,18 +210,18 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
   const toManual = () => dispatch({ type: 'SWITCH_TO_MANUAL' });
   const skipReading = () => dispatch({ type: 'SKIP_READING' });
   const labels = q.options.map((o) => o.label);
-  const qLabel = `Question ${q.position}`;
+  const qLabel = t('ai.questionN', { n: q.position });
   const recordedMs = recStartedAt !== null && recStoppedAt !== null ? recStoppedAt - recStartedAt : null;
 
   const skipQuestion = (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Skip question"
+      accessibilityLabel={t('ai.skipQuestion')}
       hitSlop={8}
       onPress={() => dispatch({ type: 'SKIP_QUESTION' })}
       style={s.skipQ}
     >
-      <Text style={s.skipQText}>Skip question</Text>
+      <Text style={s.skipQText}>{t('ai.skipQuestion')}</Text>
     </Pressable>
   );
 
@@ -196,7 +231,7 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
       const chosen = selectedIds(picked ?? undefined);
       const guess = state.bestGuess;
       const conf = guess
-        ? { label: confidenceLabel(guess.confidence, state.threshold), low: guess.confidence < state.threshold }
+        ? { label: confidenceLabel(guess.confidence, state.threshold, lang), low: guess.confidence < state.threshold }
         : null;
       return (
         <View style={s.root}>
@@ -215,7 +250,7 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
             </View>
           </View>
 
-          <BottomSheet accessibilityLabel="Please confirm the answer" onRequestClose={toManual}>
+          <BottomSheet accessibilityLabel={t('ai.confirm.title')} onRequestClose={toManual}>
             <ScrollView contentContainerStyle={{ paddingHorizontal: 20 }} bounces={false}>
               <View style={s.sheetHead}>
                 <View style={s.warnSquare}>
@@ -223,10 +258,12 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text accessibilityRole="header" style={s.sheetTitle}>
-                    Please confirm the answer
+                    {t('ai.confirm.title')}
                   </Text>
                   <Text style={s.sheetSub}>
-                    The respondent’s answer was unclear after {state.attempts} attempt{state.attempts === 1 ? '' : 's'}.
+                    {t(state.attempts === 1 ? 'ai.confirm.unclear.one' : 'ai.confirm.unclear.other', {
+                      n: state.attempts,
+                    })}
                   </Text>
                 </View>
               </View>
@@ -237,25 +274,27 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
               </View>
 
               <View style={s.attempts}>
-                {state.transcripts.map((t, i) => (
+                {state.transcripts.map((heardText, i) => (
                   <View key={i} style={[s.attempt, i < state.transcripts.length - 1 && s.attemptDivider]}>
                     <View style={s.attemptHead}>
                       <Feather name="mic" size={13} color={colors.muted} />
-                      <Text style={s.attemptLabel}>Attempt {i + 1}</Text>
+                      <Text style={s.attemptLabel}>{t('ai.confirm.attemptN', { n: i + 1 })}</Text>
                     </View>
-                    <Text style={s.attemptText}>{t ? `“${t}”` : '(nothing heard)'}</Text>
+                    <Text style={s.attemptText}>
+                      {heardText ? `“${heardText}”` : t('ai.confirm.nothingHeard')}
+                    </Text>
                   </View>
                 ))}
                 {state.transcripts.length === 0 && (
                   <View style={s.attempt}>
-                    <Text style={s.attemptText}>{state.error ?? '(nothing heard)'}</Text>
+                    <Text style={s.attemptText}>{state.error ?? t('ai.confirm.nothingHeard')}</Text>
                   </View>
                 )}
               </View>
 
               <View style={[s.rowBetween, { marginTop: 16 }]}>
-                <Text style={s.guessLabel}>AI best guess</Text>
-                <Text style={s.tapHint}>Tap to change</Text>
+                <Text style={s.guessLabel}>{t('ai.confirm.bestGuess')}</Text>
+                <Text style={s.tapHint}>{t('ai.confirm.tapToChange')}</Text>
               </View>
               <View style={{ marginTop: 8 }}>
                 <PickOptions
@@ -270,32 +309,32 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
               <View style={s.sheetActions}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Ask again"
+                  accessibilityLabel={t('ai.confirm.askAgain')}
                   onPress={() => dispatch({ type: 'ASK_AGAIN' })}
                   style={[s.secondaryBtn, { flex: 1 }]}
                 >
                   <Feather name="refresh-cw" size={18} color={colors.text} />
-                  <Text style={s.secondaryText}>Ask again</Text>
+                  <Text style={s.secondaryText}>{t('ai.confirm.askAgain')}</Text>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Confirm & Next"
+                  accessibilityLabel={t('ai.confirm.confirmNext')}
                   accessibilityState={{ disabled: !picked }}
                   disabled={!picked}
                   onPress={() => picked && dispatch({ type: 'CONFIRM', value: picked })}
                   style={[s.primaryBtn, { flex: 1.4 }, !picked && { opacity: 0.5 }]}
                 >
-                  <Text style={s.primaryText}>Confirm & Next</Text>
+                  <Text style={s.primaryText}>{t('ai.confirm.confirmNext')}</Text>
                   <Feather name="chevron-right" size={20} color={colors.onPrimary} />
                 </Pressable>
               </View>
               <View style={s.markedRow}>
-                <Text style={s.markedText}>Marked as</Text>
+                <Text style={s.markedText}>{t('ai.confirm.markedAs')}</Text>
                 <View style={s.markedTag}>
                   <Feather name="check" size={12} color={ai.amberText} />
-                  <Text style={s.markedTagText}>AI-confirmed</Text>
+                  <Text style={s.markedTagText}>{t('ai.confirm.aiConfirmed')}</Text>
                 </View>
-                <Text style={s.markedText}>in results</Text>
+                <Text style={s.markedText}>{t('ai.confirm.inResults')}</Text>
               </View>
             </ScrollView>
           </BottomSheet>
@@ -308,8 +347,9 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
       const a = state.answer;
       const conf =
         a.confidence !== null
-          ? { label: confidenceLabel(a.confidence, state.threshold), low: a.confidence < state.threshold }
+          ? { label: confidenceLabel(a.confidence, state.threshold, lang), low: a.confidence < state.threshold }
           : null;
+      const [gotBefore, gotAfter] = splitTemplate(t('ai.gotIt'), 'answer');
       return (
         <View style={s.root}>
           <ScrollView contentContainerStyle={s.content}>
@@ -318,13 +358,15 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
                 <CapturedIcon ai={ai} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={s.gotTitle}>
-                    Got it: <Text style={{ color: ai.greenText }}>{answerLabel(q, a.value)}</Text>
+                    {gotBefore}
+                    <Text style={{ color: ai.greenText }}>{answerLabel(q, a.value)}</Text>
+                    {gotAfter}
                   </Text>
                   {a.transcript ? <Text style={s.gotQuote}>“{a.transcript}”</Text> : null}
                   <Text style={s.gotMeta}>
                     {a.source === 'ai_confirmed'
-                      ? 'Confirmed by surveyor'
-                      : `Heard from respondent${recordedMs !== null ? ` · ${formatClock(recordedMs)}` : ''}`}
+                      ? t('ai.confirmedBySurveyor')
+                      : `${t('ai.heardFromRespondent')}${recordedMs !== null ? ` · ${formatClock(recordedMs)}` : ''}`}
                   </Text>
                 </View>
               </View>
@@ -339,13 +381,13 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
           <View style={s.footerCol}>
             <NextCard s={s} />
             <View style={s.row2}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Undo" onPress={undo} style={s.ghostBtn}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('ai.undo')} onPress={undo} style={s.ghostBtn}>
                 <Feather name="rotate-ccw" size={18} color={colors.textSecondary} />
-                <Text style={[s.ghostText, { color: colors.textSecondary }]}>Undo</Text>
+                <Text style={[s.ghostText, { color: colors.textSecondary }]}>{t('ai.undo')}</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="Change" onPress={toManual} style={s.ghostBtn}>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('ai.change')} onPress={toManual} style={s.ghostBtn}>
                 <Feather name="edit-2" size={18} color={colors.primary} />
-                <Text style={[s.ghostText, { color: colors.primary }]}>Change</Text>
+                <Text style={[s.ghostText, { color: colors.primary }]}>{t('ai.change')}</Text>
               </Pressable>
             </View>
           </View>
@@ -356,6 +398,7 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
     // ---------- M10 · re-ask ----------
     if (state.status === 'reask') {
       const heard = state.last?.transcript;
+      const [heardBefore, heardAfter] = splitTemplate(t('ai.reask.heard'), 'text');
       return (
         <View style={s.root}>
           <ScrollView contentContainerStyle={s.content}>
@@ -366,13 +409,15 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={s.bannerTitle}>
-                    Sorry, I didn’t catch that. Asking again (attempt {state.attempts + 1} of {MAX_ATTEMPTS})
+                    {t('ai.reask.banner', { n: state.attempts + 1, max: MAX_ATTEMPTS })}
                   </Text>
                   {state.error ? (
                     <Text style={s.bannerText}>{state.error}</Text>
                   ) : heard ? (
                     <Text style={s.bannerText}>
-                      Heard: <Text style={{ fontFamily: fonts.medium }}>“{heard}”</Text>
+                      {heardBefore}
+                      <Text style={{ fontFamily: fonts.medium }}>“{heard}”</Text>
+                      {heardAfter}
                     </Text>
                   ) : null}
                 </View>
@@ -383,7 +428,7 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
               <View style={[s.card, { marginTop: 12 }]}>
                 <View style={s.rowBetween}>
                   <Text style={s.qLabel}>{qLabel}</Text>
-                  <AiChip label="Re-asking" icon="refresh-cw" small />
+                  <AiChip label={t('ai.chip.reasking')} icon="refresh-cw" small />
                 </View>
                 <Text accessibilityRole="header" style={[s.qBig, { marginTop: 12 }]}>
                   {q.text}
@@ -394,16 +439,16 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
             <View style={s.reRow} accessibilityLiveRegion="polite">
               <RingIcon ai={ai} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={s.reTitle}>Re-reading question…</Text>
-                <Text style={s.reSub}>Listening starts right after</Text>
+                <Text style={s.reTitle}>{t('ai.reask.rereading')}</Text>
+                <Text style={s.reSub}>{t('ai.reask.listenAfter')}</Text>
               </View>
               <SoundWave size="mini" />
             </View>
 
             <View style={[s.rowBetween, { marginTop: 20, marginBottom: 8 }]}>
-              <Text style={s.optionsHint}>Options read aloud · tap to answer manually</Text>
+              <Text style={s.optionsHint}>{t('ai.reask.optionsHint')}</Text>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Tap options to answer manually" onPress={toManual}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('ai.reask.optionsA11y')} onPress={toManual}>
               <MutedOptions options={q.options} dashed={false} />
             </Pressable>
             <View style={{ alignItems: 'flex-end', marginTop: 8 }}>{skipQuestion}</View>
@@ -412,14 +457,14 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
           <View style={s.footer}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Answer manually"
+              accessibilityLabel={t('ai.answerManually')}
               onPress={toManual}
               style={[s.secondaryBtn, { flex: 1 }]}
             >
               <Feather name="edit-3" size={18} color={colors.text} />
-              <Text style={s.secondaryText}>Answer manually</Text>
+              <Text style={s.secondaryText}>{t('ai.answerManually')}</Text>
             </Pressable>
-            <SkipReading s={s} ai={ai} onPress={skipReading} />
+            <SkipReading s={s} ai={ai} label={t('ai.skipReading')} onPress={skipReading} />
           </View>
         </View>
       );
@@ -433,7 +478,7 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
         <View style={s.root}>
           <ScrollView contentContainerStyle={s.content}>
             <View style={s.rowBetween}>
-              <AiChip label={processing ? 'AI is thinking' : 'AI is listening'} icon="mic" dots={processing} />
+              <AiChip label={t(processing ? 'ai.chip.thinking' : 'ai.chip.listening')} icon="mic" dots={processing} />
               {skipQuestion}
             </View>
             <Text style={[s.qLabel, { marginTop: 12 }]}>{qLabel}</Text>
@@ -448,19 +493,19 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
             />
 
             <FadeIn key={state.status} from={4} duration={180}>
-              <Text style={s.listenTitle}>{processing ? 'Understanding your answer…' : 'Listening… speak your answer'}</Text>
-              {!processing && <SayHint s={s} type={q.type} labels={labels} />}
+              <Text style={s.listenTitle}>{t(processing ? 'ai.understanding' : 'ai.listenTitle')}</Text>
+              {!processing && <SayHint s={s} type={q.type} labels={labels} lang={lang} />}
             </FadeIn>
 
             <View accessibilityLiveRegion="polite" style={s.transcript}>
               <View style={s.transcriptHead}>
                 <PulseDot color={ai.fuchsia} />
-                <Text style={s.transcriptLabel}>{heard ? 'Last heard' : 'Live transcript'}</Text>
+                <Text style={s.transcriptLabel}>{t(heard ? 'ai.lastHeard' : 'ai.liveTranscript')}</Text>
               </View>
               {heard ? (
                 <Text style={s.transcriptText}>“{heard}”</Text>
               ) : (
-                <Text style={[s.transcriptText, { color: colors.placeholder }]}>Your words appear here after you stop</Text>
+                <Text style={[s.transcriptText, { color: colors.placeholder }]}>{t('ai.transcriptPlaceholder')}</Text>
               )}
             </View>
 
@@ -473,7 +518,7 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
             <RecTimer startedAt={recStartedAt} stoppedAt={recStoppedAt} />
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Stop"
+              accessibilityLabel={t('ai.stop')}
               accessibilityState={{ disabled: processing }}
               disabled={processing}
               onPress={() => stop()}
@@ -482,7 +527,7 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
               <View style={s.stopIcon}>
                 <View style={s.stopSquare} />
               </View>
-              <Text style={s.stopText}>{processing ? 'Processing…' : 'Stop'}</Text>
+              <Text style={s.stopText}>{t(processing ? 'ai.processing' : 'ai.stop')}</Text>
             </Pressable>
           </View>
         </View>
@@ -494,16 +539,26 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
       <View style={s.root}>
         <ScrollView contentContainerStyle={s.content}>
           <View style={s.rowBetween}>
-            <AiChip label="AI is speaking" icon="volume-2" dots />
+            <AiChip label={t('ai.chip.speaking')} icon="volume-2" dots />
             {skipQuestion}
           </View>
           <Text style={[s.qLabel, { marginTop: 16 }]}>{qLabel}</Text>
           <SpokenText s={s} text={q.text} startedAt={speechStartedAt} />
           <SpeakingVisual />
-          <SpeechCaption s={s} startedAt={speechStartedAt} totalMs={estimateSpeechMs(spoken(q))} />
+          <SpeechCaption
+            s={s}
+            label={t('ai.readingQuestion')}
+            startedAt={speechStartedAt}
+            totalMs={estimateSpeechMs(spoken(q, lang))}
+          />
+          {voiceHint && (
+            <Text accessibilityRole="alert" style={s.voiceHint}>
+              {t('ai.noHindiVoice')}
+            </Text>
+          )}
           <View style={[s.rowBetween, { marginTop: 24, marginBottom: 8 }]}>
-            <Text style={s.optionsHead}>Options</Text>
-            <Text style={s.optionsNext}>Read aloud next</Text>
+            <Text style={s.optionsHead}>{t('ai.options')}</Text>
+            <Text style={s.optionsNext}>{t('ai.readAloudNext')}</Text>
           </View>
           <MutedOptions options={q.options} />
         </ScrollView>
@@ -511,14 +566,14 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
         <View style={s.footer}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Switch to manual"
+            accessibilityLabel={t('ai.switchToManual')}
             onPress={toManual}
             style={[s.secondaryBtn, { flex: 1 }]}
           >
             <Feather name="edit-2" size={18} color={colors.text} />
-            <Text style={s.secondaryText}>Switch to manual</Text>
+            <Text style={s.secondaryText}>{t('ai.switchToManual')}</Text>
           </Pressable>
-          <SkipReading s={s} ai={ai} onPress={skipReading} />
+          <SkipReading s={s} ai={ai} label={t('ai.skipReading')} onPress={skipReading} />
         </View>
       </View>
     );
@@ -535,10 +590,10 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
 
 type S = ReturnType<typeof makeStyles>;
 
-function SkipReading({ s, ai, onPress }: { s: S; ai: AiColors; onPress: () => void }) {
+function SkipReading({ s, ai, label, onPress }: { s: S; ai: AiColors; label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Skip reading" onPress={onPress} style={s.skipReading}>
-      <Text style={[s.skipReadingText, { color: ai.text }]}>Skip reading</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={s.skipReading}>
+      <Text style={[s.skipReadingText, { color: ai.text }]}>{label}</Text>
       <Feather name="skip-forward" size={16} color={ai.text} />
     </Pressable>
   );
@@ -558,11 +613,21 @@ function SpokenText({ s, text, startedAt }: { s: S; text: string; startedAt: num
   );
 }
 
-function SpeechCaption({ s, startedAt, totalMs }: { s: S; startedAt: number | null; totalMs: number }) {
+function SpeechCaption({
+  s,
+  label,
+  startedAt,
+  totalMs,
+}: {
+  s: S;
+  label: string;
+  startedAt: number | null;
+  totalMs: number;
+}) {
   const elapsed = Math.min(useElapsed(startedAt), totalMs);
   return (
     <Text style={s.caption}>
-      Reading question…{' '}
+      {label}{' '}
       <Text style={s.captionTime}>
         {formatClock(elapsed)} / {formatClock(totalMs)}
       </Text>
@@ -570,19 +635,22 @@ function SpeechCaption({ s, startedAt, totalMs }: { s: S; startedAt: number | nu
   );
 }
 
-/** "Say **Yes** or **No**" (single) / "Say one or more options" (multi). */
-function SayHint({ s, type, labels }: { s: S; type: string; labels: string[] }) {
-  const plain = sayHint(type, labels);
+/** "Say **Yes** or **No**" / "**हाँ** या **नहीं** बोलें" (single) / "Say one or more options" (multi). */
+function SayHint({ s, type, labels, lang }: { s: S; type: string; labels: string[]; lang: Lang }) {
+  const plain = sayHint(type, labels, lang);
   if (type !== 'single_choice' || labels.length === 0) return <Text style={s.hint}>{plain}</Text>;
+  const [before, after] = splitTemplate(translate(lang, 'ai.hint.say'), 'options');
+  const or = ` ${translate(lang, 'ai.or')} `;
   return (
     <Text style={s.hint} accessibilityLabel={plain}>
-      Say{' '}
+      {before}
       {labels.map((l, i) => (
         <Text key={`${i}-${l}`}>
-          {i > 0 && (i === labels.length - 1 ? ' or ' : ', ')}
+          {i > 0 && (i === labels.length - 1 ? or : ', ')}
           <Text style={s.hintStrong}>{l}</Text>
         </Text>
       ))}
+      {after}
     </Text>
   );
 }
@@ -644,19 +712,20 @@ function CapturedIcon({ ai }: { ai: AiColors }) {
 
 /** M09 auto-advance card with the countdown ring. */
 function NextCard({ s }: { s: S }) {
+  const { t } = useI18n();
   const secs = useSecondsLeft(ADVANCE_AFTER_MS);
   return (
     <View
       style={s.nextCard}
       accessible
       accessibilityRole="timer"
-      accessibilityLabel={`Next question in ${secs} second${secs === 1 ? '' : 's'}`}
+      accessibilityLabel={t(secs === 1 ? 'ai.nextIn.a11y.one' : 'ai.nextIn.a11y.other', { secs })}
     >
       <Countdown durationMs={ADVANCE_AFTER_MS} seconds={secs} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={s.nextTitle}>Next question in {secs}s</Text>
+        <Text style={s.nextTitle}>{t('ai.nextIn', { secs })}</Text>
         <Text style={s.nextSub} numberOfLines={1}>
-          Moving on automatically · Undo to ask again
+          {t('ai.movingOn')}
         </Text>
       </View>
     </View>
@@ -686,6 +755,7 @@ const makeStyles = (colors: Colors, ai: AiColors) =>
 
     caption: { marginTop: 4, textAlign: 'center', fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.textTertiary },
     captionTime: { color: colors.muted, fontVariant: ['tabular-nums'] },
+    voiceHint: { marginTop: 8, textAlign: 'center', fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.muted },
     optionsHead: { fontFamily: fonts.medium, fontSize: 13, color: colors.textTertiary },
     optionsNext: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
     optionsHint: { fontFamily: fonts.medium, fontSize: 13, color: colors.muted },
