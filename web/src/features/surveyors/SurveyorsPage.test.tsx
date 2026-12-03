@@ -46,7 +46,7 @@ describe('SurveyorsPage (W07)', () => {
     await user.type(within(dialog).getByLabelText(/username/i), 'Deepak Mishra')
     await user.type(within(dialog).getByLabelText(/temporary password/i), 'Welcome@123')
     await submit()
-    expect(within(dialog).getByText(/only lowercase letters/i)).toBeInTheDocument()
+    expect(within(dialog).getByText(/only lowercase english or hindi letters/i)).toBeInTheDocument()
     expect(usersDb.users).toHaveLength(3)
 
     await user.clear(within(dialog).getByLabelText(/username/i))

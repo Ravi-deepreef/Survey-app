@@ -1,5 +1,6 @@
 """X1-API: surveyor management (W07)."""
 
+import unicodedata
 from datetime import UTC, datetime
 
 import pytest
@@ -116,7 +117,41 @@ def test_create_lowercases_username_and_honours_must_change_false(client, admin_
     assert res.json()["survey_ids"] == []
 
 
-@pytest.mark.parametrize("username", ["has space", "", "bad/char"])
+def test_create_accepts_hindi_username(client, db, admin_headers):
+    res = client.post(
+        "/api/users",
+        headers=admin_headers,
+        json={"name": "सुनीता देवी", "username": " सुनीता ", "password": "survey123"},
+    )
+    assert res.status_code == 201
+    assert res.json()["username"] == "सुनीता"
+    assert res.json()["name"] == "सुनीता देवी"
+
+
+def test_create_stores_hindi_username_in_one_canonical_form(client, db, admin_headers):
+    # "क़" can be typed as one code point (U+0958) or as क + nukta (U+0915 U+093C).
+    # Both must be stored the same way (NFC), or the same name could exist twice / fail to log in.
+    precomposed = "क़ारी"  # क़ारी, single code point
+    decomposed = "क़ारी"  # क़ारी, क + nukta
+    res = client.post(
+        "/api/users",
+        headers=admin_headers,
+        json={"name": "Q", "username": precomposed, "password": "secret12"},
+    )
+    assert res.status_code == 201
+    assert res.json()["username"] == unicodedata.normalize("NFC", precomposed)
+    dup = client.post(
+        "/api/users",
+        headers=admin_headers,
+        json={"name": "Q2", "username": decomposed, "password": "secret12"},
+    )
+    assert dup.status_code == 409
+
+
+@pytest.mark.parametrize(
+    "username",
+    ["has space", "", "bad/char", "सुनीता देवी", "சுனிதா", "user😀"],
+)
 def test_create_rejects_invalid_username(client, admin_headers, username):
     res = client.post(
         "/api/users",

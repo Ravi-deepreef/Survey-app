@@ -1,14 +1,15 @@
-// Mirrors backend USERNAME_RE in app/schemas/users.py.
-const USERNAME_RE = /^[a-z0-9._-]{1,64}$/
+// Mirrors backend USERNAME_RE in app/schemas/users.py: lowercase English letters, digits,
+// . _ - and Hindi (Devanagari U+0900-U+097F). Checked on the NFC form, like the backend.
+const USERNAME_RE = /^[a-z0-9._ऀ-ॿ-]{1,64}$/
 
 export type SurveyorErrors = Partial<Record<'name' | 'username' | 'password', string>>
 
 export function validateSurveyor(f: { name: string; username: string; password: string }): SurveyorErrors {
   const errors: SurveyorErrors = {}
   if (!f.name.trim()) errors.name = 'Enter a name'
-  const u = f.username.trim()
+  const u = f.username.trim().normalize('NFC')
   if (!u) errors.username = 'Enter a username'
-  else if (!USERNAME_RE.test(u)) errors.username = 'Only lowercase letters, digits, dots, dashes or underscores'
+  else if (!USERNAME_RE.test(u)) errors.username = 'Only lowercase English or Hindi letters, digits, dots, dashes or underscores'
   if (f.password.length < 8) errors.password = 'Use at least 8 characters'
   return errors
 }

@@ -17,6 +17,8 @@ SURVEYORS = [
     {"username": "anita.sharma", "name": "Anita Sharma", "region": "Khordha"},
     {"username": "rahul.verma", "name": "Rahul Verma", "region": "Khordha"},
     {"username": "priya.nair", "name": "Priya Nair", "region": "Khordha"},
+    # Hindi demo login (username and name in Devanagari).
+    {"username": "सुनीता", "name": "सुनीता देवी", "region": "Khordha"},
 ]
 
 SURVEY_CODE = "SRV-NAB1"

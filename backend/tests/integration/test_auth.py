@@ -50,6 +50,20 @@ def test_unknown_user_returns_401(client, seeded_db):
     assert _login(client, username="nobody").status_code == 401
 
 
+def test_hindi_username_can_login(client, seeded_db):
+    res = _login(client, username="सुनीता")
+    assert res.status_code == 200
+    assert res.json()["user"]["name"] == "सुनीता देवी"
+
+
+def test_hindi_username_login_accepts_any_unicode_form(client, db, factories):
+    # "क़" can arrive as one code point (U+0958) or as क + nukta. Usernames are stored in NFC
+    # (क + nukta, since U+0958 never recomposes), so login must normalise what was typed.
+    factories.make_user(db, username="क़ारी", password="secret12")  # क़ारी, NFC
+    res = _login(client, username=" क़ारी ", password="secret12")  # single code point
+    assert res.status_code == 200
+
+
 def test_login_validates_body(client):
     assert client.post("/api/auth/login", json={"username": "x"}).status_code == 422
 

@@ -18,7 +18,11 @@ def test_seed_creates_admin_and_surveyors(seeded_db, settings):
         "anita.sharma",
         "rahul.verma",
         "priya.nair",
+        "सुनीता",
     }
+    sunita = next(u for u in surveyors if u.username == "सुनीता")
+    assert sunita.name == "सुनीता देवी"
+    assert verify_password("survey123", sunita.password_hash)
     anita = next(u for u in surveyors if u.username == "anita.sharma")
     assert anita.name == "Anita Sharma"
     assert anita.region == "Khordha"
@@ -69,6 +73,24 @@ def test_seed_questions_sections_conditions(seeded_db):
 def test_seed_assigns_survey_to_all_surveyors(seeded_db):
     survey = seeded_db.scalar(select(Survey).where(Survey.code == "SRV-NAB1"))
     assert {u.username for u in survey.assigned_surveyors} == {s["username"] for s in SURVEYORS}
+
+
+def test_reseeding_an_existing_database_adds_a_new_demo_surveyor(seeded_db, settings):
+    # The demo server keeps its database across redeploys: re-running the seed must add a
+    # surveyor that is missing and assign SRV-NAB1, without touching anything else.
+    sunita = seeded_db.scalar(select(User).where(User.username == "सुनीता"))
+    survey = seeded_db.scalar(select(Survey).where(Survey.code == "SRV-NAB1"))
+    survey.assigned_surveyors.remove(sunita)
+    seeded_db.delete(sunita)
+    seeded_db.commit()
+    surveys_before = _count(seeded_db, Survey)
+
+    seed(seeded_db, settings)
+
+    sunita = seeded_db.scalar(select(User).where(User.username == "सुनीता"))
+    assert sunita is not None and sunita.role == "surveyor"
+    assert sunita in survey.assigned_surveyors
+    assert _count(seeded_db, Survey) == surveys_before
 
 
 def test_seed_writes_workspace_settings(seeded_db, settings):

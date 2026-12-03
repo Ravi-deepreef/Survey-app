@@ -81,6 +81,7 @@ Open Expo Go on the phone and scan the QR code, or enter `exp://<your-laptop-LAN
 |---|---|---|---|
 | Admin | `admin@survey.app` | `admin123` | Web |
 | Surveyor | `anita.sharma` (also `rahul.verma`, `priya.nair`) | `survey123` | Mobile |
+| Surveyor (Hindi) | `सुनीता` (name सुनीता देवी; type it with a Hindi keyboard) | `survey123` | Mobile |
 
 Survey code: **`SRV-NAB1`**. The demo script is in [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md#demo-script-acceptance).
 
