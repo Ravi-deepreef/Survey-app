@@ -1,5 +1,8 @@
 """``POST /api/ai/interpret``: audio + question -> transcript + mapped option (surveyor only).
 
+Optional form field ``language`` (``en`` default | ``hi``): Hindi adds Hindi instructions and
+shows cached Hindi option labels next to the English ones. Response shape is unchanged.
+
 The audio is read into memory, sent to Gemini and dropped; it is never stored.
 """
 
@@ -10,7 +13,7 @@ from app.db import get_db
 from app.deps import get_current_user
 from app.models import Question, User
 from app.schemas.ai import InterpretResponse
-from app.services import ai_interpret
+from app.services import ai_interpret, translation
 from app.services.gemini import GeminiClient, GeminiError, get_gemini
 
 router = APIRouter(prefix="/ai", tags=["ai"])
@@ -27,6 +30,7 @@ def require_surveyor(user: User = Depends(get_current_user)) -> User:
 @router.post("/interpret", response_model=InterpretResponse)
 async def interpret(
     question_id: int = Form(...),
+    language: str = Form("en"),
     audio: UploadFile | None = File(None),
     _user: User = Depends(require_surveyor),
     db: Session = Depends(get_db),
@@ -46,9 +50,15 @@ async def interpret(
     if not data:
         raise HTTPException(422, detail="audio file is required")
 
+    lang = translation.normalize_lang(language)
+    hindi_labels = None
+    if lang == "hi":  # cached labels only; interpret never triggers a translation
+        cached = translation.cached_translation(db, question.version_id, lang) or {}
+        prefix = f"q{question.id}.opt."
+        hindi_labels = {k[len(prefix):]: v for k, v in cached.items() if k.startswith(prefix)}
     try:
         raw = gemini.interpret(
-            prompt=ai_interpret.build_prompt(question),
+            prompt=ai_interpret.build_prompt(question, lang, hindi_labels),
             audio=data,
             mime_type=audio.content_type or "audio/mp4",
             schema=ai_interpret.response_schema(question),

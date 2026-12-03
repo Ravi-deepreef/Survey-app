@@ -34,9 +34,14 @@ class MobileVersionInfo(BaseModel):
 
 
 class MobileSurveyDetail(BaseModel):
+    """``lang``: language of the returned text (``en``|``hi``). If a Hindi translation
+    failed, content is English, ``lang`` is ``en`` and ``translation_error`` says why."""
+
     survey: MobileSurveyInfo
     version: MobileVersionInfo
     questions: list[QuestionOut]
+    lang: str = "en"
+    translation_error: str | None = None
 
 
 class TodayStats(BaseModel):

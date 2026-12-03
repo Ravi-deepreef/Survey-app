@@ -2440,6 +2440,62 @@
       }
     ]
   },
+  "POST /api/versions/{id}/translations/{lang}": {
+    "auth": "admin",
+    "description": "Pre-warm or refresh the cached translation of a PUBLISHED version (e.g. before a demo) so the first mobile ?lang=hi load is instant. One Gemini call; replaces any cached row. lang must be hi (422 otherwise). Keys: title, intro, q<question_id>.text, q<question_id>.opt.<option_id>.",
+    "path_example": "/api/versions/1/translations/hi",
+    "request": null,
+    "response": {
+      "status": 200,
+      "body": {
+        "version_id": 1,
+        "lang": "hi",
+        "translations": {
+          "title": "नाबार्ड – वित्तीय जानकारी (भाग XIII)",
+          "intro": "नमस्ते। मैं नाबार्ड के साथ काम करने वाला सर्वेक्षक हूँ। ...",
+          "q1.text": "क्या पिछले 3 सालों में आप किसी पैसे की जानकारी वाले सत्र में गए हैं?",
+          "q1.opt.q1_yes": "हाँ",
+          "q1.opt.q1_no": "नहीं"
+        },
+        "created_at": "2026-12-03T09:30:00Z"
+      }
+    },
+    "errors": [
+      {
+        "status": 404,
+        "body": {
+          "detail": "Version not found"
+        }
+      },
+      {
+        "status": 409,
+        "body": {
+          "detail": "Only published versions can be translated"
+        }
+      },
+      {
+        "status": 422,
+        "body": {
+          "detail": [
+            {
+              "type": "literal_error",
+              "loc": [
+                "path",
+                "lang"
+              ],
+              "msg": "Input should be 'hi'"
+            }
+          ]
+        }
+      },
+      {
+        "status": 502,
+        "body": {
+          "detail": "Translation failed: Gemini request failed: ..."
+        }
+      }
+    ]
+  },
   "GET /api/versions/{id}/diff": {
     "auth": "admin",
     "description": "Changes in a draft compared to the latest published version, matched by position (W04 'Changes since v1.0'). change is added|edited|removed|options_added. `changes[].fields` lists edited fields (text,type,required,condition,section,correct_option_id,options); change may be added|edited|removed|options_added. `hints` = per draft question, share of submitted responses on the latest published version that were asked it (matched by position); empty when no responses. 409 if the version is not a draft.",
@@ -2532,7 +2588,7 @@
   },
   "GET /api/mobile/surveys": {
     "auth": "surveyor",
-    "description": "Surveys that are active, published and assigned to the current surveyor (M02 list).",
+    "description": "Surveys that are active, published and assigned to the current surveyor (M02 list). Optional ?lang=en|hi (default en; unknown -> en): with hi each title is Hindi (from the per-version translation cache; if translation fails the English title is returned).",
     "request": null,
     "response": {
       "status": 200,
@@ -2560,11 +2616,32 @@
           "detail": "Surveyor role required"
         }
       }
-    ]
+    ],
+    "query": {
+      "lang": "en | hi (optional, default en)"
+    },
+    "examples": {
+      "hindi": {
+        "path_example": "/api/mobile/surveys?lang=hi",
+        "response": {
+          "status": 200,
+          "body": [
+            {
+              "id": 1,
+              "code": "SRV-NAB1",
+              "title": "नाबार्ड – वित्तीय जानकारी (भाग XIII)",
+              "version_id": 1,
+              "version_name": "v1.0 – initial",
+              "question_count": 8
+            }
+          ]
+        }
+      }
+    }
   },
   "GET /api/mobile/surveys/by-code/{code}": {
     "auth": "surveyor",
-    "description": "Latest published version + questions for a survey code (case-insensitive). The survey must be active and assigned to the surveyor.",
+    "description": "Latest published version + questions for a survey code (case-insensitive). The survey must be active and assigned to the surveyor. Optional ?lang=en|hi (default en; missing/unknown -> en). With hi, survey.title, survey.intro_script, every question text and every option label are Hindi (Devanagari); ids, positions, conditions, description, help_text and section are unchanged, so answers still send the same option ids. The translation is ONE Gemini call per published version, cached forever. Response has top-level lang (the language actually returned) and translation_error (null, or why Hindi failed; then lang=en and content is English, never 5xx).",
     "path_example": "/api/mobile/surveys/by-code/SRV-NAB1",
     "request": null,
     "response": {
@@ -2820,7 +2897,9 @@
             "section": "Credit in kind",
             "correct_option_id": null
           }
-        ]
+        ],
+        "lang": "en",
+        "translation_error": null
       }
     },
     "errors": [
@@ -2854,7 +2933,106 @@
           "detail": "Survey is not active"
         }
       }
-    ]
+    ],
+    "query": {
+      "lang": "en | hi (optional, default en)"
+    },
+    "examples": {
+      "hindi": {
+        "path_example": "/api/mobile/surveys/by-code/SRV-NAB1?lang=hi",
+        "note": "questions truncated to 1 for brevity",
+        "response": {
+          "status": 200,
+          "body": {
+            "survey": {
+              "id": 1,
+              "code": "SRV-NAB1",
+              "title": "नाबार्ड – वित्तीय जानकारी (भाग XIII)",
+              "description": "Rural Financial Inclusion Survey, Section XIII: financial knowledge and credit in kind.",
+              "intro_script": "नमस्ते। मैं नाबार्ड के साथ काम करने वाला सर्वेक्षक हूँ। मैं आपसे पैसे की जानकारी और कर्ज़ के बारे में कुछ छोटे सवाल पूछूँगा। कोई जवाब सही या गलत नहीं है। इसमें लगभग 5 मिनट लगेंगे।"
+            },
+            "version": {
+              "id": 1,
+              "version_number": 1,
+              "version_name": "v1.0 – initial",
+              "published_at": "2026-11-20T06:30:00Z"
+            },
+            "questions": [
+              {
+                "id": 1,
+                "position": 1,
+                "text": "क्या पिछले 3 सालों में आप किसी पैसे की जानकारी वाले सत्र में गए हैं?",
+                "type": "single_choice",
+                "required": true,
+                "options": [
+                  {
+                    "id": "q1_yes",
+                    "label": "हाँ"
+                  },
+                  {
+                    "id": "q1_no",
+                    "label": "नहीं"
+                  }
+                ],
+                "condition": null,
+                "help_text": null,
+                "section": "Financial awareness",
+                "correct_option_id": null
+              }
+            ],
+            "lang": "hi",
+            "translation_error": null
+          }
+        }
+      },
+      "hindi_translation_failed": {
+        "path_example": "/api/mobile/surveys/by-code/SRV-NAB1?lang=hi",
+        "note": "English fallback; questions truncated to 1",
+        "response": {
+          "status": 200,
+          "body": {
+            "survey": {
+              "id": 1,
+              "code": "SRV-NAB1",
+              "title": "NABARD – Financial Knowledge (Section XIII)",
+              "description": "Rural Financial Inclusion Survey, Section XIII: financial knowledge and credit in kind.",
+              "intro_script": "Namaste. I am a surveyor working with NABARD. I will ask you a few short questions about financial awareness and loans. There are no right or wrong answers. It will take about 5 minutes."
+            },
+            "version": {
+              "id": 1,
+              "version_number": 1,
+              "version_name": "v1.0 – initial",
+              "published_at": "2026-11-20T06:30:00Z"
+            },
+            "questions": [
+              {
+                "id": 1,
+                "position": 1,
+                "text": "Have you been exposed to any financial awareness sessions in the past 3 years?",
+                "type": "single_choice",
+                "required": true,
+                "options": [
+                  {
+                    "id": "q1_yes",
+                    "label": "Yes"
+                  },
+                  {
+                    "id": "q1_no",
+                    "label": "No"
+                  }
+                ],
+                "condition": null,
+                "help_text": null,
+                "section": "Financial awareness",
+                "correct_option_id": null
+              }
+            ],
+            "lang": "en",
+            "translation_error": "Gemini request failed: 429 RESOURCE_EXHAUSTED"
+          }
+        }
+      }
+    }
   },
   "GET /api/mobile/stats/today": {
     "auth": "surveyor",
@@ -3189,7 +3367,7 @@
   },
   "POST /api/ai/interpret": {
     "auth": "surveyor",
-    "description": "Multipart upload. One Gemini call transcribes the audio and maps it to an option. The backend validates value against the question; an invalid value comes back as value=null, needs_clarification=true. Audio is never stored. The client decides accept (confidence >= threshold and value != null) / re-ask / surveyor confirm.",
+    "description": "Multipart upload. One Gemini call transcribes the audio and maps it to an option. The backend validates value against the question; an invalid value comes back as value=null, needs_clarification=true. Audio is never stored. The client decides accept (confidence >= threshold and value != null) / re-ask / surveyor confirm. Optional form field language = en|hi (default en; unknown -> en). With hi the prompt says the respondent speaks Hindi (may mix English), the transcript comes back in the language spoken (Devanagari for Hindi), Hindi synonyms are understood (हाँ/हां/जी हाँ -> Yes, नहीं/ना -> No, पता नहीं/मालूम नहीं -> Don't know, सही/गलत -> True/False) and options are shown with English + cached Hindi labels. value still holds option ids; response shape is unchanged.",
     "examples": {
       "multi_choice": {
         "request_fields": {
@@ -3219,13 +3397,29 @@
           "needs_clarification": true,
           "reason": "Answer does not clearly match True, False or Don't know"
         }
+      },
+      "hindi": {
+        "request_fields": {
+          "question_id": 1,
+          "language": "hi"
+        },
+        "response": {
+          "transcript": "हाँ जी, एक बार एनजीओ वाले आए थे",
+          "value": {
+            "option_id": "q1_yes"
+          },
+          "confidence": 0.93,
+          "needs_clarification": false,
+          "reason": "Respondent said haan ji (yes)"
+        }
       }
     },
     "request": {
       "content_type": "multipart/form-data",
       "fields": {
         "audio": "file (audio/m4a, audio/mp4, audio/aac, audio/wav, audio/webm; max ~5 MB / 30 s)",
-        "question_id": "integer, e.g. 1"
+        "question_id": "integer, e.g. 1",
+        "language": "optional: en | hi (default en)"
       }
     },
     "response": {

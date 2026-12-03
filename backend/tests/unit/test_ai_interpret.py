@@ -193,3 +193,33 @@ def test_threshold_default_and_bad_value(db):
     db.add(Setting(key="confidence_threshold", value="nope"))
     db.commit()
     assert ai.get_threshold(db) == 0.7
+
+
+# --- language (English / Hindi) ----------------------------------------------
+
+
+def test_english_prompt_has_no_hindi_instructions(single_q):
+    p = ai.build_prompt(single_q)
+    assert p == ai.build_prompt(single_q, language="en")
+    assert "Devanagari" not in p
+    assert "हाँ" not in p and "पता नहीं" not in p
+
+
+def test_hindi_prompt_instructions_and_synonyms(single_q):
+    p = ai.build_prompt(single_q, language="hi")
+    assert "speaks Hindi" in p
+    assert "Devanagari" in p
+    for word in ("हाँ", "हां", "जी हाँ", "नहीं", "ना", "पता नहीं", "मालूम नहीं", "सही", "गलत"):
+        assert word in p
+    assert '- id "q1_yes": Yes' in p  # English label still listed when no translation
+
+
+def test_hindi_prompt_shows_both_labels(single_q):
+    p = ai.build_prompt(single_q, language="hi", hindi_labels={"q1_yes": "हाँ", "q1_no": "नहीं"})
+    assert '- id "q1_yes": Yes / हाँ' in p
+    assert '- id "q1_no": No / नहीं' in p
+
+
+def test_hindi_prompt_partial_labels_fall_back_to_english(single_q):
+    p = ai.build_prompt(single_q, language="hi", hindi_labels={"q1_yes": "हाँ"})
+    assert '- id "q1_no": No\n' in p

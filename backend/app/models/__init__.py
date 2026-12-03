@@ -12,6 +12,7 @@ from app.models.survey import (
     Survey,
     SurveyVersion,
 )
+from app.models.translation import VersionTranslation
 from app.models.user import USER_ROLES, User, survey_assignments
 
 __all__ = [
@@ -32,5 +33,6 @@ __all__ = [
     "Survey",
     "SurveyVersion",
     "User",
+    "VersionTranslation",
     "survey_assignments",
 ]
