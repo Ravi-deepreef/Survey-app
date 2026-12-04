@@ -39,9 +39,10 @@ export function joinOr(labels: string[], lang: Lang): string {
 
 /**
  * "Say Yes or No" for a single choice question, "Say one or more options" for multi.
- * Hindi: "हाँ या नहीं बोलें".
+ * Hindi: "हाँ या नहीं बोलें". Open-text questions: "Speak the answer".
  */
 export function sayHint(type: string, labels: string[], lang: Lang = 'en'): string {
+  if (type === 'open_text') return translate(lang, 'ai.hint.open');
   if (type !== 'single_choice' || labels.length === 0) return translate(lang, 'ai.hint.multi');
   return translate(lang, 'ai.hint.say', { options: joinOr(labels, lang) });
 }

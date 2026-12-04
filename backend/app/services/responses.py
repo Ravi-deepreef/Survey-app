@@ -225,10 +225,20 @@ def _own_open_response(db: Session, user: User, response_id: int) -> Response:
     return r
 
 
+MAX_TEXT_ANSWER = 1000
+
+
 def validate_value(q: Question, value: Any) -> dict:
     option_ids = {o["id"] for o in q.options}
     if not isinstance(value, dict):
         raise _err(422, "Answer value must be an object")
+    if q.type == "open_text":
+        text = value.get("text")
+        if set(value) != {"text"} or not isinstance(text, str) or not text.strip():
+            raise _err(422, "open_text answer must have a non-empty text")
+        if len(text.strip()) > MAX_TEXT_ANSWER:
+            raise _err(422, f"open_text answer must be at most {MAX_TEXT_ANSWER} characters")
+        return {"text": text.strip()}
     if q.type == "single_choice":
         oid = value.get("option_id")
         if set(value) != {"option_id"} or not isinstance(oid, str):

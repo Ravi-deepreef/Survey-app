@@ -7,12 +7,14 @@ import { PRIMARY, toBarData, toDonutData } from './results.utils'
 const TYPE_LABEL: Record<string, string> = {
   single_choice: 'Single choice',
   multi_choice: 'Multiple choice',
+  open_text: 'Open-ended',
   text: 'Text',
   number: 'Number',
 }
 
 export function QuestionCard({ q }: { q: QuestionResult }) {
   const isMulti = q.type === 'multi_choice'
+  const isOpen = q.type === 'open_text'
   const hasCorrect = q.correct_option_id !== null
   const correct = q.options.find((o) => o.id === q.correct_option_id)
 
@@ -58,7 +60,9 @@ export function QuestionCard({ q }: { q: QuestionResult }) {
       )}
 
       <div className="mt-4 flex-1">
-        {isMulti ? (
+        {isOpen ? (
+          <TextAnswers q={q} />
+        ) : isMulti ? (
           <MultiBars q={q} />
         ) : hasCorrect ? (
           <StackedBar q={q} />
@@ -71,6 +75,25 @@ export function QuestionCard({ q }: { q: QuestionResult }) {
         <p className="mt-4 text-xs text-zinc-500">Multiple answers allowed — totals exceed 100%</p>
       )}
     </article>
+  )
+}
+
+function TextAnswers({ q }: { q: QuestionResult }) {
+  const answers = q.text_answers ?? []
+  if (answers.length === 0) return <p className="text-sm text-zinc-500">No answers yet</p>
+  return (
+    <div>
+      <p className="text-sm font-medium text-zinc-900">
+        {q.n_asked} {q.n_asked === 1 ? 'answer' : 'answers'}
+      </p>
+      <ul className="mt-2 max-h-64 space-y-2 overflow-y-auto text-sm">
+        {answers.map((a, i) => (
+          <li key={i} className="rounded-lg border border-[#E4E4E7] px-3 py-2 text-zinc-700">
+            {a}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 

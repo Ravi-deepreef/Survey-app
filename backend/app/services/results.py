@@ -188,10 +188,13 @@ def _deltas(current: dict, previous: dict) -> dict[str, Any]:
 # --- per question --------------------------------------------------------------
 
 
+MAX_TEXT_ANSWERS = 50  # open_text answers listed per question, newest first
+
+
 def aggregate_questions(frame: list[Question], submitted: list[Response]) -> list[dict[str, Any]]:
     parents = {q.id: (q.position, q.options) for q in frame}
-    stats = {q.position: {"asked": 0, "counts": {}} for q in frame}
-    for r in submitted:
+    stats = {q.position: {"asked": 0, "counts": {}, "texts": []} for q in frame}
+    for r in sorted(submitted, key=lambda r: (activity_at(r), r.id), reverse=True):
         qs = r.version.questions
         values = answer_values(r)
         visible = visible_question_ids(qs, values)
@@ -200,6 +203,9 @@ def aggregate_questions(frame: list[Question], submitted: list[Response]) -> lis
             if s is None or q.id not in visible:
                 continue
             s["asked"] += 1
+            text = (values.get(q.id) or {}).get("text")
+            if q.type == "open_text" and text:
+                s["texts"].append(text)
             for oid in set(selected_ids(values.get(q.id))):
                 s["counts"][oid] = s["counts"].get(oid, 0) + 1
     out = []
@@ -215,6 +221,7 @@ def aggregate_questions(frame: list[Question], submitted: list[Response]) -> lis
             for o in q.options
         ]
         correct = q.correct_option_id
+        extra = {"text_answers": s["texts"][:MAX_TEXT_ANSWERS]} if q.type == "open_text" else {}
         out.append(
             {
                 "question_id": q.id,
@@ -228,6 +235,7 @@ def aggregate_questions(frame: list[Question], submitted: list[Response]) -> lis
                 "options": options,
                 "correct_option_id": correct,
                 "pct_correct": pct(s["counts"].get(correct, 0), s["asked"]) if correct else None,
+                **extra,
             }
         )
     return out
@@ -313,6 +321,8 @@ CSV_BASE_COLUMNS = [
 
 
 def _answer_label(q: Question, value: dict | None) -> str:
+    if q.type == "open_text":
+        return (value or {}).get("text") or ""
     labels = {o["id"]: o["label"] for o in q.options}
     return "; ".join(labels.get(oid, oid) for oid in selected_ids(value))
 

@@ -14,6 +14,8 @@ export type QuestionResult = {
   options: ResultOption[]
   correct_option_id: string | null
   pct_correct: number | null
+  /** open_text only: most recent first, at most 50. */
+  text_answers?: string[]
 }
 
 export type Kpis = {

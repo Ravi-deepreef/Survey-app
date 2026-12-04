@@ -42,6 +42,18 @@ export function QuestionCard({
   const earlier = earlierQuestions(questions, index)
   const target = q.condition ? earlier.find((e) => e.id === q.condition!.question_id) : undefined
   const set = (patch: Partial<Question>) => onChange({ ...q, ...patch })
+  const isOpen = q.type === 'open_text'
+
+  const setType = (type: Question['type']) =>
+    set(
+      type === 'open_text'
+        ? { type, options: [], correct_option_id: null }
+        : {
+            type,
+            options: q.options.length ? q.options : [{ id: optionId(), label: 'Option 1' }],
+            correct_option_id: type === 'multi_choice' ? null : q.correct_option_id,
+          },
+    )
 
   const ruleOn = (targetId: number) => {
     const t = earlier.find((e) => e.id === targetId)!
@@ -89,9 +101,9 @@ export function QuestionCard({
             value={q.condition.question_id}
             onChange={(e) => ruleOn(Number(e.target.value))}
           >
-            {earlier.map((e, i) => (
+            {earlier.map((e) => (
               <option key={e.id} value={e.id}>
-                Q{i + 1} {short(e.text || 'Untitled')}
+                Q{questions.indexOf(e) + 1} {short(e.text || 'Untitled')}
               </option>
             ))}
           </select>
@@ -150,41 +162,43 @@ export function QuestionCard({
         )}
       </div>
 
-      {/* Options */}
-      <div className="mt-4 grid gap-2 sm:grid-cols-2">
-        {q.options.map((o, i) => (
-          <div key={o.id} className="flex items-center gap-2 rounded-xl border px-3">
-            <span
-              className={cn(
-                'size-4 shrink-0 border border-muted-foreground/50',
-                q.type === 'single_choice' ? 'rounded-full' : 'rounded',
+      {/* Options (open_text has none) */}
+      {!isOpen && (
+        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+          {q.options.map((o, i) => (
+            <div key={o.id} className="flex items-center gap-2 rounded-xl border px-3">
+              <span
+                className={cn(
+                  'size-4 shrink-0 border border-muted-foreground/50',
+                  q.type === 'single_choice' ? 'rounded-full' : 'rounded',
+                )}
+                aria-hidden
+              />
+              <input
+                aria-label={`Q${n} option ${i + 1}`}
+                className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none disabled:opacity-60"
+                disabled={readOnly}
+                value={o.label}
+                onChange={(e) => setOption(i, e.target.value)}
+              />
+              {!readOnly && q.options.length > 1 && (
+                <button
+                  type="button"
+                  aria-label={`Remove Q${n} option ${i + 1}`}
+                  className="text-muted-foreground hover:text-destructive"
+                  onClick={() => removeOption(i)}
+                >
+                  <X className="size-4" />
+                </button>
               )}
-              aria-hidden
-            />
-            <input
-              aria-label={`Q${n} option ${i + 1}`}
-              className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none disabled:opacity-60"
-              disabled={readOnly}
-              value={o.label}
-              onChange={(e) => setOption(i, e.target.value)}
-            />
-            {!readOnly && q.options.length > 1 && (
-              <button
-                type="button"
-                aria-label={`Remove Q${n} option ${i + 1}`}
-                className="text-muted-foreground hover:text-destructive"
-                onClick={() => removeOption(i)}
-              >
-                <X className="size-4" />
-              </button>
-            )}
-          </div>
-        ))}
-      </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Footer controls */}
       <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
-        {!readOnly && (
+        {!readOnly && !isOpen && (
           <button
             type="button"
             className="inline-flex items-center gap-1 font-medium text-primary"
@@ -197,7 +211,7 @@ export function QuestionCard({
             <Plus className="size-4" /> Add option
           </button>
         )}
-        {!readOnly && index > 0 && !q.condition && (
+        {!readOnly && earlier.length > 0 && !q.condition && (
           <button
             type="button"
             className="inline-flex items-center gap-1 font-medium text-primary"
@@ -239,15 +253,11 @@ export function QuestionCard({
             className={selectClass}
             disabled={readOnly}
             value={q.type}
-            onChange={(e) =>
-              set({
-                type: e.target.value as Question['type'],
-                correct_option_id: e.target.value === 'multi_choice' ? null : q.correct_option_id,
-              })
-            }
+            onChange={(e) => setType(e.target.value as Question['type'])}
           >
             <option value="single_choice">Single choice</option>
             <option value="multi_choice">Multiple choice</option>
+            <option value="open_text">Open-ended</option>
           </select>
           <label className="flex items-center gap-2">
             <Switch

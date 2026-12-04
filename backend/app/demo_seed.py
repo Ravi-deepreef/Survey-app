@@ -259,7 +259,7 @@ def _plan(n: int, seed: int, now: datetime) -> list[dict[str, Any]]:
 def seed_demo_responses(
     db: Session, n: int = 50, seed: int = 42, now: datetime | None = None
 ) -> int:
-    """Insert ``n`` demo responses into SRV-NAB1's published version. Returns how many were added.
+    """Insert ``n`` demo responses into SRV-NAB1's first published version (v1). Returns how many were added.
 
     Requires the base seed (``app.seed.seed``). Skips when the survey already has ``n``
     or more responses, so repeated runs are no-ops.
@@ -276,7 +276,8 @@ def seed_demo_responses(
     )
     if existing >= n:
         return 0
-    version = [v for v in survey.versions if v.status == "published"][-1]
+    # v1: the demo answers cover Q1-Q8 (v2 adds the open question Q9).
+    version = [v for v in survey.versions if v.status == "published"][0]
     questions = {q.position: q for q in version.questions}
     users = {u.username: u for u in db.scalars(select(User).where(User.role == "surveyor"))}
 

@@ -369,6 +369,23 @@ export const resultsFixture = {
       ],
       "correct_option_id": null,
       "pct_correct": null
+    },
+    {
+      "question_id": 9,
+      "position": 9,
+      "text": "What would help you manage money better?",
+      "type": "open_text",
+      "section": "Feedback",
+      "n_asked": 2,
+      "n_total": 248,
+      "condition": null,
+      "options": [],
+      "correct_option_id": null,
+      "pct_correct": null,
+      "text_answers": [
+        "A bank branch closer to the village",
+        "Training on mobile banking"
+      ]
     }
   ]
 }

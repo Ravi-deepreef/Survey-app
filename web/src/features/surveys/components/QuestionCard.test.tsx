@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { nabardQuestions } from '@/test/msw/surveysDb'
+import { nabardQuestions, openTextQuestion } from '@/test/msw/surveysDb'
 import type { Question } from '../types'
 import { QuestionCard } from './QuestionCard'
 
@@ -110,5 +110,72 @@ describe('QuestionCard', () => {
   it('shows a change tag', () => {
     renderCard(0, { tag: 'Edited in v2' })
     expect(screen.getByText('Edited in v2')).toBeInTheDocument()
+  })
+
+  describe('open_text', () => {
+    const open = openTextQuestion(5, 1)
+
+    function renderOpen(question: Question = open, questions: Question[] = [question]) {
+      const onChange = vi.fn()
+      render(
+        <QuestionCard
+          question={question}
+          index={questions.indexOf(question)}
+          questions={questions}
+          readOnly={false}
+          onChange={onChange}
+          onRemove={vi.fn()}
+          onSelect={vi.fn()}
+        />,
+      )
+      return { onChange }
+    }
+
+    it('the type selector offers "Open-ended"', () => {
+      renderCard(0)
+      const types = [...screen.getByLabelText(/question 1 type/i).querySelectorAll('option')]
+      expect(types.map((o) => o.textContent)).toContain('Open-ended')
+    })
+
+    it('switching to Open-ended sends options: [] and correct_option_id: null', async () => {
+      const { onChange } = renderCard(2)
+      await userEvent.selectOptions(screen.getByLabelText(/question 3 type/i), 'open_text')
+      expect(onChange).toHaveBeenLastCalledWith(
+        expect.objectContaining({ type: 'open_text', options: [], correct_option_id: null }),
+      )
+    })
+
+    it('hides the options editor and the correct-answer control', () => {
+      renderOpen()
+      expect(screen.queryByLabelText(/Q1 option 1/i)).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /add option/i })).not.toBeInTheDocument()
+      expect(screen.queryByLabelText(/correct answer/i)).not.toBeInTheDocument()
+      expect(screen.getByLabelText(/question 1 type/i)).toHaveValue('open_text')
+    })
+
+    it('switching back to a choice type gives one option row', async () => {
+      const { onChange } = renderOpen()
+      await userEvent.selectOptions(screen.getByLabelText(/question 1 type/i), 'single_choice')
+      const next = onChange.mock.lastCall![0] as Question
+      expect(next.type).toBe('single_choice')
+      expect(next.options).toEqual([{ id: expect.any(String), label: 'Option 1' }])
+    })
+
+    it('is not offered as a rule parent; numbering stays correct', () => {
+      const dependent = { ...qs[2], id: 7, condition: { question_id: 1, operator: 'equals' as const, option_id: 'q1_yes' } }
+      const list = [qs[0], { ...open, id: 6 }, dependent]
+      renderOpen(dependent, list)
+      const labels = [...screen.getByLabelText(/rule question/i).querySelectorAll('option')].map(
+        (o) => o.textContent ?? '',
+      )
+      expect(labels).toHaveLength(1)
+      expect(labels[0]).toMatch(/^Q1/)
+    })
+
+    it('no "Add rule" when every earlier question is open_text', () => {
+      const later = { ...qs[0], id: 8 }
+      renderOpen(later, [open, later])
+      expect(screen.queryByRole('button', { name: /add rule/i })).not.toBeInTheDocument()
+    })
   })
 })

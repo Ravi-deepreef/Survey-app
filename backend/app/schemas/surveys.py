@@ -16,7 +16,7 @@ def _to_utc_z(dt: datetime) -> str:
 UTCDateTime = Annotated[datetime, PlainSerializer(_to_utc_z, return_type=str)]
 
 SurveyStatus = Literal["draft", "active", "closed"]
-QuestionType = Literal["single_choice", "multi_choice"]
+QuestionType = Literal["single_choice", "multi_choice", "open_text"]
 
 
 class Option(BaseModel):
@@ -38,7 +38,7 @@ class QuestionIn(BaseModel):
     text: str = Field(min_length=1)
     type: QuestionType
     required: bool = True
-    options: list[Option] = Field(min_length=1)
+    options: list[Option] = []  # >=1 for choice types, none for open_text
     condition: Condition | None = None
     help_text: str | None = None
     section: str | None = None
