@@ -1,0 +1,4097 @@
+{
+  "_meta": {
+    "description": "Sample requests/responses for every endpoint in docs/PROJECT_CONTEXT.md §9, for mocking (MSW on web, mock fetch on mobile). FastAPI /docs is the living contract; if they differ, update this file in the backend PR.",
+    "base_url": "/api (web: VITE_API_URL=http://localhost:8000/api, mobile: EXPO_PUBLIC_API_URL=http://<LAN-IP>:8000/api)",
+    "auth": "Authorization: Bearer <access_token> (JWT from /api/auth/login). auth values: public = no token; any = any logged-in user; admin / surveyor = that role only (403 otherwise).",
+    "errors": "{\"detail\": \"message\"} with 400/401/403/404/409/413/422/502/503. FastAPI request-validation 422s have detail as a list of {loc, msg, type}.",
+    "timestamps": "ISO-8601 UTC with Z suffix, e.g. 2026-11-30T10:42:18Z. Filter dates (from/to) are YYYY-MM-DD.",
+    "percentages": "pct / *_pct / completion_rate are 0-100 with 1 decimal. confidence and confidence_threshold are 0-1.",
+    "entry_fields": "auth, description, optional path_example, optional query (query-string params), request (JSON body, multipart field list, or null), response {status, body, optional headers}, errors [{status, body}], optional examples (extra variants).",
+    "answer_values": {
+      "single_choice": {
+        "option_id": "q1_yes"
+      },
+      "multi_choice": {
+        "option_ids": [
+          "q2_ngo",
+          "q2_bank"
+        ]
+      }
+    },
+    "condition": {
+      "question_id": 1,
+      "operator": "equals | includes",
+      "option_id": "q1_yes"
+    },
+    "demo_ids": {
+      "survey": 1,
+      "published_version": 1,
+      "draft_version": 2,
+      "admin_user": 1,
+      "surveyors": {
+        "anita.sharma": 2,
+        "rahul.verma": 3,
+        "priya.nair": 4
+      },
+      "response": 249
+    }
+  },
+  "POST /api/auth/login": {
+    "auth": "public",
+    "description": "Username + password login. remember=true gives a 7-day token, false gives 8 hours. If user.must_change_password is true the client shows the Change password screen next.",
+    "examples": {
+      "admin": {
+        "request": {
+          "username": "admin@survey.app",
+          "password": "admin123",
+          "remember": false
+        },
+        "response": {
+          "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwicm9sZSI6ImFkbWluIiwiZXhwIjoxNzk2MDQ4MDAwfQ.demo-signature",
+          "token_type": "bearer",
+          "user": {
+            "id": 1,
+            "name": "Admin",
+            "username": "admin@survey.app",
+            "role": "admin",
+            "must_change_password": false
+          }
+        }
+      }
+    },
+    "request": {
+      "username": "anita.sharma",
+      "password": "survey123",
+      "remember": true
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyIiwicm9sZSI6InN1cnZleW9yIiwiZXhwIjoxNzk2MDQ4MDAwfQ.demo-signature",
+        "token_type": "bearer",
+        "user": {
+          "id": 2,
+          "name": "Anita Sharma",
+          "username": "anita.sharma",
+          "role": "surveyor",
+          "must_change_password": false
+        }
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Invalid username or password"
+        }
+      },
+      {
+        "status": 422,
+        "body": {
+          "detail": [
+            {
+              "loc": [
+                "body",
+                "field_name"
+              ],
+              "msg": "Field required",
+              "type": "missing"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "GET /api/auth/me": {
+    "auth": "any",
+    "description": "The current user (from the Bearer token).",
+    "request": null,
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 2,
+        "name": "Anita Sharma",
+        "username": "anita.sharma",
+        "role": "surveyor",
+        "must_change_password": false
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      }
+    ]
+  },
+  "POST /api/auth/change-password": {
+    "auth": "any",
+    "description": "Change own password. Clears must_change_password. Returns the updated user.",
+    "request": {
+      "old_password": "Tmp-7Kq2-xP9",
+      "new_password": "priya-new-2026"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 4,
+        "name": "Priya Nair",
+        "username": "priya.nair",
+        "role": "surveyor",
+        "must_change_password": false
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 422,
+        "body": {
+          "detail": "Old password is incorrect"
+        }
+      },
+      {
+        "status": 422,
+        "body": {
+          "detail": "New password must be at least 8 characters"
+        }
+      }
+    ]
+  },
+  "POST /api/auth/google": {
+    "auth": "public",
+    "description": "Google SSO for admins. The backend verifies the Google ID token; the email must already exist in users with role admin. Same response shape as /auth/login.",
+    "request": {
+      "id_token": "eyJhbGciOiJSUzI1NiIsImtpZCI6Imdvb2dsZSJ9.demo.google-id-token"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwicm9sZSI6ImFkbWluIiwiZXhwIjoxNzk2MDQ4MDAwfQ.demo-signature",
+        "token_type": "bearer",
+        "user": {
+          "id": 1,
+          "name": "Admin",
+          "username": "admin@survey.app",
+          "role": "admin",
+          "must_change_password": false
+        }
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Invalid Google ID token"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "This Google account is not an admin of this workspace"
+        }
+      },
+      {
+        "status": 503,
+        "body": {
+          "detail": "Google sign-in is not configured"
+        }
+      }
+    ]
+  },
+  "POST /api/access-requests": {
+    "auth": "public",
+    "description": "Request access from the login page (W01). Creates a pending request.",
+    "request": {
+      "name": "Sunita Das",
+      "email": "sunita.das@example.org",
+      "note": "Field coordinator for the Puri block, need access to the results dashboard."
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "id": 5,
+        "name": "Sunita Das",
+        "email": "sunita.das@example.org",
+        "note": "Field coordinator for the Puri block, need access to the results dashboard.",
+        "status": "pending",
+        "created_at": "2026-11-30T08:12:44Z"
+      }
+    },
+    "errors": [
+      {
+        "status": 422,
+        "body": {
+          "detail": [
+            {
+              "loc": [
+                "body",
+                "field_name"
+              ],
+              "msg": "Field required",
+              "type": "missing"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "GET /api/access-requests": {
+    "auth": "admin",
+    "description": "List access requests (W07 Requests tab), newest first. Optional ?status=pending|approved|rejected.",
+    "query": {
+      "status": "pending"
+    },
+    "request": null,
+    "response": {
+      "status": 200,
+      "body": [
+        {
+          "id": 5,
+          "name": "Sunita Das",
+          "email": "sunita.das@example.org",
+          "note": "Field coordinator for the Puri block, need access to the results dashboard.",
+          "status": "pending",
+          "created_at": "2026-11-30T08:12:44Z"
+        },
+        {
+          "id": 4,
+          "name": "Mohan Patra",
+          "email": "mohan.patra@example.org",
+          "note": null,
+          "status": "rejected",
+          "created_at": "2026-11-28T14:02:10Z"
+        }
+      ]
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Admin role required"
+        }
+      }
+    ]
+  },
+  "PATCH /api/access-requests/{id}": {
+    "auth": "admin",
+    "description": "Approve or reject a request. Approving only marks it approved; the admin then creates the user with POST /api/users.",
+    "path_example": "/api/access-requests/5",
+    "request": {
+      "status": "approved"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 5,
+        "name": "Sunita Das",
+        "email": "sunita.das@example.org",
+        "note": "Field coordinator for the Puri block, need access to the results dashboard.",
+        "status": "approved",
+        "created_at": "2026-11-30T08:12:44Z"
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Admin role required"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "Access request not found"
+        }
+      },
+      {
+        "status": 409,
+        "body": {
+          "detail": "Access request already processed"
+        }
+      },
+      {
+        "status": 422,
+        "body": {
+          "detail": [
+            {
+              "loc": [
+                "body",
+                "field_name"
+              ],
+              "msg": "Field required",
+              "type": "missing"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "GET /api/users": {
+    "auth": "admin",
+    "description": "List surveyors (W07) with response counts, last active time and assigned survey ids.",
+    "request": null,
+    "response": {
+      "status": 200,
+      "body": [
+        {
+          "id": 2,
+          "name": "Anita Sharma",
+          "username": "anita.sharma",
+          "role": "surveyor",
+          "must_change_password": false,
+          "region": "Khordha",
+          "response_count": 112,
+          "last_active_at": "2026-11-30T10:42:18Z",
+          "survey_ids": [
+            1
+          ],
+          "created_at": "2026-11-19T11:10:00Z"
+        },
+        {
+          "id": 3,
+          "name": "Rahul Verma",
+          "username": "rahul.verma",
+          "role": "surveyor",
+          "must_change_password": false,
+          "region": "Cuttack",
+          "response_count": 97,
+          "last_active_at": "2026-11-30T09:58:41Z",
+          "survey_ids": [
+            1
+          ],
+          "created_at": "2026-11-19T11:12:00Z"
+        },
+        {
+          "id": 4,
+          "name": "Priya Nair",
+          "username": "priya.nair",
+          "role": "surveyor",
+          "must_change_password": true,
+          "region": "Puri",
+          "response_count": 39,
+          "last_active_at": "2026-11-29T15:20:03Z",
+          "survey_ids": [
+            1
+          ],
+          "created_at": "2026-11-21T08:40:00Z"
+        }
+      ]
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Admin role required"
+        }
+      }
+    ]
+  },
+  "POST /api/users": {
+    "auth": "admin",
+    "description": "Create a surveyor with survey assignments. must_change_password defaults to true.",
+    "request": {
+      "name": "Priya Nair",
+      "username": "priya.nair",
+      "password": "Welcome@123",
+      "region": "Puri",
+      "survey_ids": [
+        1
+      ],
+      "must_change_password": true
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "id": 4,
+        "name": "Priya Nair",
+        "username": "priya.nair",
+        "role": "surveyor",
+        "must_change_password": true,
+        "region": "Puri",
+        "response_count": 0,
+        "last_active_at": null,
+        "survey_ids": [
+          1
+        ],
+        "created_at": "2026-11-21T08:40:00Z"
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Admin role required"
+        }
+      },
+      {
+        "status": 409,
+        "body": {
+          "detail": "Username already exists"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "Survey 7 not found"
+        }
+      },
+      {
+        "status": 422,
+        "body": {
+          "detail": [
+            {
+              "loc": [
+                "body",
+                "field_name"
+              ],
+              "msg": "Field required",
+              "type": "missing"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "PUT /api/users/{id}/assignments": {
+    "auth": "admin",
+    "description": "Replace the surveyor's assigned surveys.",
+    "path_example": "/api/users/3/assignments",
+    "request": {
+      "survey_ids": [
+        1
+      ]
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "user_id": 3,
+        "survey_ids": [
+          1
+        ]
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Admin role required"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "User not found"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "Survey 7 not found"
+        }
+      }
+    ]
+  },
+  "POST /api/users/{id}/reset-password": {
+    "auth": "admin",
+    "description": "Generate a temporary password (shown once to the admin) and set must_change_password=true.",
+    "path_example": "/api/users/4/reset-password",
+    "request": null,
+    "response": {
+      "status": 200,
+      "body": {
+        "user_id": 4,
+        "temporary_password": "Tmp-7Kq2-xP9",
+        "must_change_password": true
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Admin role required"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "User not found"
+        }
+      }
+    ]
+  },
+  "GET /api/settings": {
+    "auth": "admin",
+    "description": "Workspace settings.",
+    "request": null,
+    "response": {
+      "status": 200,
+      "body": {
+        "workspace_name": "NABARD Field Pilot",
+        "workspace_region": "Odisha",
+        "confidence_threshold": 0.7,
+        "gemini_model": "gemini-3.5-flash-lite"
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Admin role required"
+        }
+      }
+    ]
+  },
+  "PUT /api/settings": {
+    "auth": "admin",
+    "description": "Update settings. Fields left out are unchanged. confidence_threshold is 0..1.",
+    "request": {
+      "confidence_threshold": 0.75
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "workspace_name": "NABARD Field Pilot",
+        "workspace_region": "Odisha",
+        "confidence_threshold": 0.75,
+        "gemini_model": "gemini-3.5-flash-lite"
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Admin role required"
+        }
+      },
+      {
+        "status": 422,
+        "body": {
+          "detail": "confidence_threshold must be between 0 and 1"
+        }
+      }
+    ]
+  },
+  "GET /api/mobile/config": {
+    "auth": "any",
+    "description": "NOT in PROJECT_CONTEXT §9; from IMPLEMENTATION_PLAN X5. Settings the mobile app needs for AI mode.",
+    "request": null,
+    "response": {
+      "status": 200,
+      "body": {
+        "confidence_threshold": 0.7,
+        "max_attempts": 2
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Surveyor role required"
+        }
+      }
+    ]
+  },
+  "GET /api/search": {
+    "auth": "admin",
+    "description": "⌘K command palette search over surveys (title/code) and surveyors (name/username). Max 5 of each. Empty/blank q returns empty lists (no 422). Max 5 of each.",
+    "query": {
+      "q": "an"
+    },
+    "request": null,
+    "response": {
+      "status": 200,
+      "body": {
+        "surveys": [
+          {
+            "id": 1,
+            "code": "SRV-NAB1",
+            "title": "NABARD – Financial Knowledge (Section XIII)",
+            "status": "active"
+          }
+        ],
+        "surveyors": [
+          {
+            "id": 2,
+            "name": "Anita Sharma",
+            "username": "anita.sharma"
+          }
+        ]
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Admin role required"
+        }
+      },
+      {
+        "status": 422,
+        "body": {
+          "detail": [
+            {
+              "loc": [
+                "body",
+                "field_name"
+              ],
+              "msg": "Field required",
+              "type": "missing"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "GET /api/surveys": {
+    "auth": "admin",
+    "description": "Surveys list (W02). Optional ?status=draft|active|closed.",
+    "request": null,
+    "response": {
+      "status": 200,
+      "body": [
+        {
+          "id": 1,
+          "code": "SRV-NAB1",
+          "title": "NABARD – Financial Knowledge (Section XIII)",
+          "status": "active",
+          "latest_version": {
+            "id": 1,
+            "version_number": 1,
+            "version_name": "v1.0 – initial",
+            "status": "published"
+          },
+          "has_draft": true,
+          "response_count": 248,
+          "created_at": "2026-11-19T11:05:00Z"
+        }
+      ]
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Admin role required"
+        }
+      }
+    ]
+  },
+  "POST /api/surveys": {
+    "auth": "admin",
+    "description": "Create a survey (status draft) and its draft version 1. code is optional; when omitted it is auto-generated (SRV-XXXX).",
+    "request": {
+      "title": "Kisan Credit Card Awareness",
+      "description": "Pilot survey on KCC usage.",
+      "intro_script": "Namaste. I will ask you a few questions about the Kisan Credit Card.",
+      "code": null
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "id": 2,
+        "code": "SRV-7K3Q",
+        "title": "Kisan Credit Card Awareness",
+        "description": "Pilot survey on KCC usage.",
+        "intro_script": "Namaste. I will ask you a few questions about the Kisan Credit Card.",
+        "status": "draft",
+        "created_at": "2026-11-30T10:42:18Z",
+        "assigned_surveyor_ids": [],
+        "versions": [
+          {
+            "id": 3,
+            "survey_id": 2,
+            "version_number": 1,
+            "version_name": null,
+            "status": "draft",
+            "published_at": null,
+            "created_at": "2026-11-30T10:42:18Z",
+            "question_count": 0,
+            "response_count": 0
+          }
+        ]
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Admin role required"
+        }
+      },
+      {
+        "status": 409,
+        "body": {
+          "detail": "Survey code already exists"
+        }
+      },
+      {
+        "status": 422,
+        "body": {
+          "detail": [
+            {
+              "loc": [
+                "body",
+                "field_name"
+              ],
+              "msg": "Field required",
+              "type": "missing"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "GET /api/surveys/{id}": {
+    "auth": "admin",
+    "description": "Survey detail with all versions (newest last).",
+    "path_example": "/api/surveys/1",
+    "request": null,
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 1,
+        "code": "SRV-NAB1",
+        "title": "NABARD – Financial Knowledge (Section XIII)",
+        "description": "Rural Financial Inclusion Survey, Section XIII: financial knowledge and credit in kind.",
+        "intro_script": "Namaste. I am a surveyor working with NABARD. I will ask you a few short questions about financial awareness and loans. There are no right or wrong answers. It will take about 5 minutes.",
+        "status": "active",
+        "created_at": "2026-11-19T11:05:00Z",
+        "assigned_surveyor_ids": [
+          2,
+          3,
+          4
+        ],
+        "versions": [
+          {
+            "id": 1,
+            "survey_id": 1,
+            "version_number": 1,
+            "version_name": "v1.0 – initial",
+            "status": "published",
+            "published_at": "2026-11-20T06:30:00Z",
+            "created_at": "2026-11-19T11:05:00Z",
+            "question_count": 8,
+            "response_count": 248
+          },
+          {
+            "id": 2,
+            "survey_id": 1,
+            "version_number": 2,
+            "version_name": null,
+            "status": "draft",
+            "published_at": null,
+            "created_at": "2026-11-30T09:15:00Z",
+            "question_count": 9,
+            "response_count": 0
+          }
+        ]
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Admin role required"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "Survey not found"
+        }
+      }
+    ]
+  },
+  "PATCH /api/surveys/{id}": {
+    "auth": "admin",
+    "description": "Update meta (title, description, intro_script, code) and/or status (draft|active|closed). Activating needs a published version.",
+    "path_example": "/api/surveys/1",
+    "request": {
+      "status": "closed"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 1,
+        "code": "SRV-NAB1",
+        "title": "NABARD – Financial Knowledge (Section XIII)",
+        "description": "Rural Financial Inclusion Survey, Section XIII: financial knowledge and credit in kind.",
+        "intro_script": "Namaste. I am a surveyor working with NABARD. I will ask you a few short questions about financial awareness and loans. There are no right or wrong answers. It will take about 5 minutes.",
+        "status": "closed",
+        "created_at": "2026-11-19T11:05:00Z",
+        "assigned_surveyor_ids": [
+          2,
+          3,
+          4
+        ],
+        "versions": [
+          {
+            "id": 1,
+            "survey_id": 1,
+            "version_number": 1,
+            "version_name": "v1.0 – initial",
+            "status": "published",
+            "published_at": "2026-11-20T06:30:00Z",
+            "created_at": "2026-11-19T11:05:00Z",
+            "question_count": 8,
+            "response_count": 248
+          },
+          {
+            "id": 2,
+            "survey_id": 1,
+            "version_number": 2,
+            "version_name": null,
+            "status": "draft",
+            "published_at": null,
+            "created_at": "2026-11-30T09:15:00Z",
+            "question_count": 9,
+            "response_count": 0
+          }
+        ]
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Admin role required"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "Survey not found"
+        }
+      },
+      {
+        "status": 409,
+        "body": {
+          "detail": "Survey code already exists"
+        }
+      },
+      {
+        "status": 422,
+        "body": {
+          "detail": "Cannot activate a survey without a published version"
+        }
+      }
+    ]
+  },
+  "POST /api/surveys/{id}/versions": {
+    "auth": "admin",
+    "description": "Create a new draft by cloning the latest published version (questions get new ids; conditions are remapped).",
+    "path_example": "/api/surveys/1/versions",
+    "request": null,
+    "response": {
+      "status": 201,
+      "body": {
+        "id": 2,
+        "survey_id": 1,
+        "version_number": 2,
+        "version_name": null,
+        "status": "draft",
+        "published_at": null,
+        "created_at": "2026-11-30T09:15:00Z",
+        "questions": [
+          {
+            "id": 9,
+            "position": 1,
+            "text": "Have you been exposed to any financial awareness sessions in the past 3 years?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q1_yes",
+                "label": "Yes"
+              },
+              {
+                "id": "q1_no",
+                "label": "No"
+              }
+            ],
+            "condition": null,
+            "help_text": null,
+            "section": "Financial awareness",
+            "correct_option_id": null
+          },
+          {
+            "id": 10,
+            "position": 2,
+            "text": "Who organized the financial awareness sessions? (multiple answers allowed)",
+            "type": "multi_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q2_ngo",
+                "label": "NGOs"
+              },
+              {
+                "id": "q2_flc",
+                "label": "Financial literacy centres"
+              },
+              {
+                "id": "q2_bank",
+                "label": "Banks / co-ops / MFIs"
+              },
+              {
+                "id": "q2_govt",
+                "label": "Government agencies"
+              },
+              {
+                "id": "q2_school",
+                "label": "School / College"
+              },
+              {
+                "id": "q2_other",
+                "label": "Any other"
+              }
+            ],
+            "condition": {
+              "question_id": 9,
+              "operator": "equals",
+              "option_id": "q1_yes"
+            },
+            "help_text": "Read all options aloud. More than one can be selected.",
+            "section": "Financial awareness",
+            "correct_option_id": null
+          },
+          {
+            "id": 11,
+            "position": 3,
+            "text": "An investment with a high return is likely to be high risk. True, false, or don't know?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q3_true",
+                "label": "True"
+              },
+              {
+                "id": "q3_false",
+                "label": "False"
+              },
+              {
+                "id": "q3_dont_know",
+                "label": "Don't know"
+              }
+            ],
+            "condition": null,
+            "help_text": null,
+            "section": "Knowledge",
+            "correct_option_id": "q3_true"
+          },
+          {
+            "id": 12,
+            "position": 4,
+            "text": "High inflation means that the cost of living is increasing rapidly. True, false, or don't know?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q4_true",
+                "label": "True"
+              },
+              {
+                "id": "q4_false",
+                "label": "False"
+              },
+              {
+                "id": "q4_dont_know",
+                "label": "Don't know"
+              }
+            ],
+            "condition": null,
+            "help_text": null,
+            "section": "Knowledge",
+            "correct_option_id": "q4_true"
+          },
+          {
+            "id": 13,
+            "position": 5,
+            "text": "Was any loan taken in kind (goods instead of cash) in the past year?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q5_yes",
+                "label": "Yes"
+              },
+              {
+                "id": "q5_no",
+                "label": "No"
+              }
+            ],
+            "condition": null,
+            "help_text": null,
+            "section": "Credit in kind",
+            "correct_option_id": null
+          },
+          {
+            "id": 14,
+            "position": 6,
+            "text": "What was the nature of the loan in kind? (multiple answers allowed)",
+            "type": "multi_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q6_fertilizers",
+                "label": "Fertilizers"
+              },
+              {
+                "id": "q6_seeds",
+                "label": "Seeds"
+              },
+              {
+                "id": "q6_feed",
+                "label": "Livestock feed"
+              },
+              {
+                "id": "q6_equipment",
+                "label": "Farm equipment"
+              },
+              {
+                "id": "q6_other",
+                "label": "Any other"
+              }
+            ],
+            "condition": {
+              "question_id": 13,
+              "operator": "equals",
+              "option_id": "q5_yes"
+            },
+            "help_text": null,
+            "section": "Credit in kind",
+            "correct_option_id": null
+          },
+          {
+            "id": 15,
+            "position": 7,
+            "text": "What was the amount (value) of the loan in kind?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q7_lt_10k",
+                "label": "< ₹10k"
+              },
+              {
+                "id": "q7_10k_50k",
+                "label": "₹10k–50k"
+              },
+              {
+                "id": "q7_50k_1l",
+                "label": "₹50k–1L"
+              },
+              {
+                "id": "q7_gt_1l",
+                "label": "> ₹1L"
+              }
+            ],
+            "condition": {
+              "question_id": 13,
+              "operator": "equals",
+              "option_id": "q5_yes"
+            },
+            "help_text": null,
+            "section": "Credit in kind",
+            "correct_option_id": null
+          },
+          {
+            "id": 16,
+            "position": 8,
+            "text": "How is the loan in kind repaid?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q8_output_share",
+                "label": "Share in output"
+              },
+              {
+                "id": "q8_cash",
+                "label": "Cash"
+              },
+              {
+                "id": "q8_labour",
+                "label": "Labour"
+              },
+              {
+                "id": "q8_other",
+                "label": "Any other"
+              }
+            ],
+            "condition": {
+              "question_id": 13,
+              "operator": "equals",
+              "option_id": "q5_yes"
+            },
+            "help_text": null,
+            "section": "Credit in kind",
+            "correct_option_id": null
+          }
+        ]
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Admin role required"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "Survey not found"
+        }
+      },
+      {
+        "status": 409,
+        "body": {
+          "detail": "A draft version already exists"
+        }
+      }
+    ]
+  },
+  "GET /api/versions/{id}": {
+    "auth": "admin",
+    "description": "Version + ordered questions.",
+    "path_example": "/api/versions/1",
+    "request": null,
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 1,
+        "survey_id": 1,
+        "version_number": 1,
+        "version_name": "v1.0 – initial",
+        "status": "published",
+        "published_at": "2026-11-20T06:30:00Z",
+        "created_at": "2026-11-19T11:05:00Z",
+        "questions": [
+          {
+            "id": 1,
+            "position": 1,
+            "text": "Have you been exposed to any financial awareness sessions in the past 3 years?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q1_yes",
+                "label": "Yes"
+              },
+              {
+                "id": "q1_no",
+                "label": "No"
+              }
+            ],
+            "condition": null,
+            "help_text": null,
+            "section": "Financial awareness",
+            "correct_option_id": null
+          },
+          {
+            "id": 2,
+            "position": 2,
+            "text": "Who organized the financial awareness sessions? (multiple answers allowed)",
+            "type": "multi_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q2_ngo",
+                "label": "NGOs"
+              },
+              {
+                "id": "q2_flc",
+                "label": "Financial literacy centres"
+              },
+              {
+                "id": "q2_bank",
+                "label": "Banks / co-ops / MFIs"
+              },
+              {
+                "id": "q2_govt",
+                "label": "Government agencies"
+              },
+              {
+                "id": "q2_school",
+                "label": "School / College"
+              },
+              {
+                "id": "q2_other",
+                "label": "Any other"
+              }
+            ],
+            "condition": {
+              "question_id": 1,
+              "operator": "equals",
+              "option_id": "q1_yes"
+            },
+            "help_text": "Read all options aloud. More than one can be selected.",
+            "section": "Financial awareness",
+            "correct_option_id": null
+          },
+          {
+            "id": 3,
+            "position": 3,
+            "text": "An investment with a high return is likely to be high risk. True, false, or don't know?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q3_true",
+                "label": "True"
+              },
+              {
+                "id": "q3_false",
+                "label": "False"
+              },
+              {
+                "id": "q3_dont_know",
+                "label": "Don't know"
+              }
+            ],
+            "condition": null,
+            "help_text": null,
+            "section": "Knowledge",
+            "correct_option_id": "q3_true"
+          },
+          {
+            "id": 4,
+            "position": 4,
+            "text": "High inflation means that the cost of living is increasing rapidly. True, false, or don't know?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q4_true",
+                "label": "True"
+              },
+              {
+                "id": "q4_false",
+                "label": "False"
+              },
+              {
+                "id": "q4_dont_know",
+                "label": "Don't know"
+              }
+            ],
+            "condition": null,
+            "help_text": null,
+            "section": "Knowledge",
+            "correct_option_id": "q4_true"
+          },
+          {
+            "id": 5,
+            "position": 5,
+            "text": "Was any loan taken in kind (goods instead of cash) in the past year?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q5_yes",
+                "label": "Yes"
+              },
+              {
+                "id": "q5_no",
+                "label": "No"
+              }
+            ],
+            "condition": null,
+            "help_text": null,
+            "section": "Credit in kind",
+            "correct_option_id": null
+          },
+          {
+            "id": 6,
+            "position": 6,
+            "text": "What was the nature of the loan in kind? (multiple answers allowed)",
+            "type": "multi_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q6_fertilizers",
+                "label": "Fertilizers"
+              },
+              {
+                "id": "q6_seeds",
+                "label": "Seeds"
+              },
+              {
+                "id": "q6_feed",
+                "label": "Livestock feed"
+              },
+              {
+                "id": "q6_equipment",
+                "label": "Farm equipment"
+              },
+              {
+                "id": "q6_other",
+                "label": "Any other"
+              }
+            ],
+            "condition": {
+              "question_id": 5,
+              "operator": "equals",
+              "option_id": "q5_yes"
+            },
+            "help_text": null,
+            "section": "Credit in kind",
+            "correct_option_id": null
+          },
+          {
+            "id": 7,
+            "position": 7,
+            "text": "What was the amount (value) of the loan in kind?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q7_lt_10k",
+                "label": "< ₹10k"
+              },
+              {
+                "id": "q7_10k_50k",
+                "label": "₹10k–50k"
+              },
+              {
+                "id": "q7_50k_1l",
+                "label": "₹50k–1L"
+              },
+              {
+                "id": "q7_gt_1l",
+                "label": "> ₹1L"
+              }
+            ],
+            "condition": {
+              "question_id": 5,
+              "operator": "equals",
+              "option_id": "q5_yes"
+            },
+            "help_text": null,
+            "section": "Credit in kind",
+            "correct_option_id": null
+          },
+          {
+            "id": 8,
+            "position": 8,
+            "text": "How is the loan in kind repaid?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q8_output_share",
+                "label": "Share in output"
+              },
+              {
+                "id": "q8_cash",
+                "label": "Cash"
+              },
+              {
+                "id": "q8_labour",
+                "label": "Labour"
+              },
+              {
+                "id": "q8_other",
+                "label": "Any other"
+              }
+            ],
+            "condition": {
+              "question_id": 5,
+              "operator": "equals",
+              "option_id": "q5_yes"
+            },
+            "help_text": null,
+            "section": "Credit in kind",
+            "correct_option_id": null
+          }
+        ]
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Admin role required"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "Version not found"
+        }
+      }
+    ]
+  },
+  "PUT /api/versions/{id}/questions": {
+    "auth": "admin",
+    "description": "Replace the full ordered question list of a DRAFT version. Existing questions keep their id; new questions send a negative temporary id (-1, -2, ...) that other questions' conditions may reference. A condition must point to an earlier question and an existing option. Returns the version with real ids.",
+    "path_example": "/api/versions/2/questions",
+    "request": {
+      "questions": [
+        {
+          "id": 9,
+          "position": 1,
+          "text": "Have you been exposed to any financial awareness sessions in the past 3 years?",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "id": "q1_yes",
+              "label": "Yes"
+            },
+            {
+              "id": "q1_no",
+              "label": "No"
+            }
+          ],
+          "condition": null,
+          "help_text": null,
+          "section": "Financial awareness",
+          "correct_option_id": null
+        },
+        {
+          "id": 10,
+          "position": 2,
+          "text": "Who organized the financial awareness sessions? (multiple answers allowed)",
+          "type": "multi_choice",
+          "required": true,
+          "options": [
+            {
+              "id": "q2_ngo",
+              "label": "NGOs"
+            },
+            {
+              "id": "q2_flc",
+              "label": "Financial literacy centres"
+            },
+            {
+              "id": "q2_bank",
+              "label": "Banks / co-ops / MFIs"
+            },
+            {
+              "id": "q2_govt",
+              "label": "Government agencies"
+            },
+            {
+              "id": "q2_school",
+              "label": "School / College"
+            },
+            {
+              "id": "q2_other",
+              "label": "Any other"
+            }
+          ],
+          "condition": {
+            "question_id": 9,
+            "operator": "equals",
+            "option_id": "q1_yes"
+          },
+          "help_text": "Read all options aloud. More than one can be selected.",
+          "section": "Financial awareness",
+          "correct_option_id": null
+        },
+        {
+          "id": 11,
+          "position": 3,
+          "text": "An investment with a high return is likely to be high risk. True, false, or don't know?",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "id": "q3_true",
+              "label": "True"
+            },
+            {
+              "id": "q3_false",
+              "label": "False"
+            },
+            {
+              "id": "q3_dont_know",
+              "label": "Don't know"
+            }
+          ],
+          "condition": null,
+          "help_text": null,
+          "section": "Knowledge",
+          "correct_option_id": "q3_true"
+        },
+        {
+          "id": 12,
+          "position": 4,
+          "text": "High inflation means that the cost of living is increasing rapidly. True, false, or don't know?",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "id": "q4_true",
+              "label": "True"
+            },
+            {
+              "id": "q4_false",
+              "label": "False"
+            },
+            {
+              "id": "q4_dont_know",
+              "label": "Don't know"
+            }
+          ],
+          "condition": null,
+          "help_text": null,
+          "section": "Knowledge",
+          "correct_option_id": "q4_true"
+        },
+        {
+          "id": 13,
+          "position": 5,
+          "text": "Was any loan taken in kind (goods instead of cash) in the past year?",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "id": "q5_yes",
+              "label": "Yes"
+            },
+            {
+              "id": "q5_no",
+              "label": "No"
+            }
+          ],
+          "condition": null,
+          "help_text": null,
+          "section": "Credit in kind",
+          "correct_option_id": null
+        },
+        {
+          "id": 14,
+          "position": 6,
+          "text": "What was the nature of the loan in kind? (multiple answers allowed)",
+          "type": "multi_choice",
+          "required": true,
+          "options": [
+            {
+              "id": "q6_fertilizers",
+              "label": "Fertilizers"
+            },
+            {
+              "id": "q6_seeds",
+              "label": "Seeds"
+            },
+            {
+              "id": "q6_feed",
+              "label": "Livestock feed"
+            },
+            {
+              "id": "q6_equipment",
+              "label": "Farm equipment"
+            },
+            {
+              "id": "q6_pesticides",
+              "label": "Pesticides"
+            },
+            {
+              "id": "q6_other",
+              "label": "Any other"
+            }
+          ],
+          "condition": {
+            "question_id": 13,
+            "operator": "equals",
+            "option_id": "q5_yes"
+          },
+          "help_text": null,
+          "section": "Credit in kind",
+          "correct_option_id": null
+        },
+        {
+          "id": 15,
+          "position": 7,
+          "text": "What was the amount (value) of the loan in kind?",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "id": "q7_lt_10k",
+              "label": "< ₹10k"
+            },
+            {
+              "id": "q7_10k_50k",
+              "label": "₹10k–50k"
+            },
+            {
+              "id": "q7_50k_1l",
+              "label": "₹50k–1L"
+            },
+            {
+              "id": "q7_gt_1l",
+              "label": "> ₹1L"
+            }
+          ],
+          "condition": {
+            "question_id": 13,
+            "operator": "equals",
+            "option_id": "q5_yes"
+          },
+          "help_text": null,
+          "section": "Credit in kind",
+          "correct_option_id": null
+        },
+        {
+          "id": 16,
+          "position": 8,
+          "text": "How is the loan in kind repaid?",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "id": "q8_output_share",
+              "label": "Share in output"
+            },
+            {
+              "id": "q8_cash",
+              "label": "Cash"
+            },
+            {
+              "id": "q8_labour",
+              "label": "Labour"
+            },
+            {
+              "id": "q8_other",
+              "label": "Any other"
+            }
+          ],
+          "condition": {
+            "question_id": 13,
+            "operator": "equals",
+            "option_id": "q5_yes"
+          },
+          "help_text": null,
+          "section": "Credit in kind",
+          "correct_option_id": null
+        },
+        {
+          "id": -1,
+          "position": 9,
+          "text": "Has the loan in kind been fully repaid?",
+          "type": "single_choice",
+          "required": true,
+          "options": [
+            {
+              "id": "q9_yes",
+              "label": "Yes"
+            },
+            {
+              "id": "q9_no",
+              "label": "No"
+            }
+          ],
+          "condition": {
+            "question_id": 13,
+            "operator": "equals",
+            "option_id": "q5_yes"
+          },
+          "help_text": null,
+          "section": "Credit in kind",
+          "correct_option_id": null
+        }
+      ]
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 2,
+        "survey_id": 1,
+        "version_number": 2,
+        "version_name": null,
+        "status": "draft",
+        "published_at": null,
+        "created_at": "2026-11-30T09:15:00Z",
+        "questions": [
+          {
+            "id": 9,
+            "position": 1,
+            "text": "Have you been exposed to any financial awareness sessions in the past 3 years?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q1_yes",
+                "label": "Yes"
+              },
+              {
+                "id": "q1_no",
+                "label": "No"
+              }
+            ],
+            "condition": null,
+            "help_text": null,
+            "section": "Financial awareness",
+            "correct_option_id": null
+          },
+          {
+            "id": 10,
+            "position": 2,
+            "text": "Who organized the financial awareness sessions? (multiple answers allowed)",
+            "type": "multi_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q2_ngo",
+                "label": "NGOs"
+              },
+              {
+                "id": "q2_flc",
+                "label": "Financial literacy centres"
+              },
+              {
+                "id": "q2_bank",
+                "label": "Banks / co-ops / MFIs"
+              },
+              {
+                "id": "q2_govt",
+                "label": "Government agencies"
+              },
+              {
+                "id": "q2_school",
+                "label": "School / College"
+              },
+              {
+                "id": "q2_other",
+                "label": "Any other"
+              }
+            ],
+            "condition": {
+              "question_id": 9,
+              "operator": "equals",
+              "option_id": "q1_yes"
+            },
+            "help_text": "Read all options aloud. More than one can be selected.",
+            "section": "Financial awareness",
+            "correct_option_id": null
+          },
+          {
+            "id": 11,
+            "position": 3,
+            "text": "An investment with a high return is likely to be high risk. True, false, or don't know?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q3_true",
+                "label": "True"
+              },
+              {
+                "id": "q3_false",
+                "label": "False"
+              },
+              {
+                "id": "q3_dont_know",
+                "label": "Don't know"
+              }
+            ],
+            "condition": null,
+            "help_text": null,
+            "section": "Knowledge",
+            "correct_option_id": "q3_true"
+          },
+          {
+            "id": 12,
+            "position": 4,
+            "text": "High inflation means that the cost of living is increasing rapidly. True, false, or don't know?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q4_true",
+                "label": "True"
+              },
+              {
+                "id": "q4_false",
+                "label": "False"
+              },
+              {
+                "id": "q4_dont_know",
+                "label": "Don't know"
+              }
+            ],
+            "condition": null,
+            "help_text": null,
+            "section": "Knowledge",
+            "correct_option_id": "q4_true"
+          },
+          {
+            "id": 13,
+            "position": 5,
+            "text": "Was any loan taken in kind (goods instead of cash) in the past year?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q5_yes",
+                "label": "Yes"
+              },
+              {
+                "id": "q5_no",
+                "label": "No"
+              }
+            ],
+            "condition": null,
+            "help_text": null,
+            "section": "Credit in kind",
+            "correct_option_id": null
+          },
+          {
+            "id": 14,
+            "position": 6,
+            "text": "What was the nature of the loan in kind? (multiple answers allowed)",
+            "type": "multi_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q6_fertilizers",
+                "label": "Fertilizers"
+              },
+              {
+                "id": "q6_seeds",
+                "label": "Seeds"
+              },
+              {
+                "id": "q6_feed",
+                "label": "Livestock feed"
+              },
+              {
+                "id": "q6_equipment",
+                "label": "Farm equipment"
+              },
+              {
+                "id": "q6_pesticides",
+                "label": "Pesticides"
+              },
+              {
+                "id": "q6_other",
+                "label": "Any other"
+              }
+            ],
+            "condition": {
+              "question_id": 13,
+              "operator": "equals",
+              "option_id": "q5_yes"
+            },
+            "help_text": null,
+            "section": "Credit in kind",
+            "correct_option_id": null
+          },
+          {
+            "id": 15,
+            "position": 7,
+            "text": "What was the amount (value) of the loan in kind?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q7_lt_10k",
+                "label": "< ₹10k"
+              },
+              {
+                "id": "q7_10k_50k",
+                "label": "₹10k–50k"
+              },
+              {
+                "id": "q7_50k_1l",
+                "label": "₹50k–1L"
+              },
+              {
+                "id": "q7_gt_1l",
+                "label": "> ₹1L"
+              }
+            ],
+            "condition": {
+              "question_id": 13,
+              "operator": "equals",
+              "option_id": "q5_yes"
+            },
+            "help_text": null,
+            "section": "Credit in kind",
+            "correct_option_id": null
+          },
+          {
+            "id": 16,
+            "position": 8,
+            "text": "How is the loan in kind repaid?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q8_output_share",
+                "label": "Share in output"
+              },
+              {
+                "id": "q8_cash",
+                "label": "Cash"
+              },
+              {
+                "id": "q8_labour",
+                "label": "Labour"
+              },
+              {
+                "id": "q8_other",
+                "label": "Any other"
+              }
+            ],
+            "condition": {
+              "question_id": 13,
+              "operator": "equals",
+              "option_id": "q5_yes"
+            },
+            "help_text": null,
+            "section": "Credit in kind",
+            "correct_option_id": null
+          },
+          {
+            "id": 17,
+            "position": 9,
+            "text": "Has the loan in kind been fully repaid?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q9_yes",
+                "label": "Yes"
+              },
+              {
+                "id": "q9_no",
+                "label": "No"
+              }
+            ],
+            "condition": {
+              "question_id": 13,
+              "operator": "equals",
+              "option_id": "q5_yes"
+            },
+            "help_text": null,
+            "section": "Credit in kind",
+            "correct_option_id": null
+          }
+        ]
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Admin role required"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "Version not found"
+        }
+      },
+      {
+        "status": 409,
+        "body": {
+          "detail": "Published versions are immutable"
+        }
+      },
+      {
+        "status": 422,
+        "body": {
+          "detail": "Question 6: condition must reference an earlier question"
+        }
+      },
+      {
+        "status": 422,
+        "body": {
+          "detail": "Question 2: option 'q1_maybe' does not exist on question 1"
+        }
+      }
+    ]
+  },
+  "POST /api/versions/{id}/publish": {
+    "auth": "admin",
+    "description": "Publish the draft with a version name. It becomes immutable and is what mobile loads.",
+    "path_example": "/api/versions/2/publish",
+    "request": {
+      "version_name": "v1.1 – demo"
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 2,
+        "survey_id": 1,
+        "version_number": 2,
+        "version_name": "v1.1 – demo",
+        "status": "published",
+        "published_at": "2026-11-30T10:42:18Z",
+        "created_at": "2026-11-30T09:15:00Z",
+        "questions": [
+          {
+            "id": 9,
+            "position": 1,
+            "text": "Have you been exposed to any financial awareness sessions in the past 3 years?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q1_yes",
+                "label": "Yes"
+              },
+              {
+                "id": "q1_no",
+                "label": "No"
+              }
+            ],
+            "condition": null,
+            "help_text": null,
+            "section": "Financial awareness",
+            "correct_option_id": null
+          },
+          {
+            "id": 10,
+            "position": 2,
+            "text": "Who organized the financial awareness sessions? (multiple answers allowed)",
+            "type": "multi_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q2_ngo",
+                "label": "NGOs"
+              },
+              {
+                "id": "q2_flc",
+                "label": "Financial literacy centres"
+              },
+              {
+                "id": "q2_bank",
+                "label": "Banks / co-ops / MFIs"
+              },
+              {
+                "id": "q2_govt",
+                "label": "Government agencies"
+              },
+              {
+                "id": "q2_school",
+                "label": "School / College"
+              },
+              {
+                "id": "q2_other",
+                "label": "Any other"
+              }
+            ],
+            "condition": {
+              "question_id": 9,
+              "operator": "equals",
+              "option_id": "q1_yes"
+            },
+            "help_text": "Read all options aloud. More than one can be selected.",
+            "section": "Financial awareness",
+            "correct_option_id": null
+          },
+          {
+            "id": 11,
+            "position": 3,
+            "text": "An investment with a high return is likely to be high risk. True, false, or don't know?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q3_true",
+                "label": "True"
+              },
+              {
+                "id": "q3_false",
+                "label": "False"
+              },
+              {
+                "id": "q3_dont_know",
+                "label": "Don't know"
+              }
+            ],
+            "condition": null,
+            "help_text": null,
+            "section": "Knowledge",
+            "correct_option_id": "q3_true"
+          },
+          {
+            "id": 12,
+            "position": 4,
+            "text": "High inflation means that the cost of living is increasing rapidly. True, false, or don't know?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q4_true",
+                "label": "True"
+              },
+              {
+                "id": "q4_false",
+                "label": "False"
+              },
+              {
+                "id": "q4_dont_know",
+                "label": "Don't know"
+              }
+            ],
+            "condition": null,
+            "help_text": null,
+            "section": "Knowledge",
+            "correct_option_id": "q4_true"
+          },
+          {
+            "id": 13,
+            "position": 5,
+            "text": "Was any loan taken in kind (goods instead of cash) in the past year?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q5_yes",
+                "label": "Yes"
+              },
+              {
+                "id": "q5_no",
+                "label": "No"
+              }
+            ],
+            "condition": null,
+            "help_text": null,
+            "section": "Credit in kind",
+            "correct_option_id": null
+          },
+          {
+            "id": 14,
+            "position": 6,
+            "text": "What was the nature of the loan in kind? (multiple answers allowed)",
+            "type": "multi_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q6_fertilizers",
+                "label": "Fertilizers"
+              },
+              {
+                "id": "q6_seeds",
+                "label": "Seeds"
+              },
+              {
+                "id": "q6_feed",
+                "label": "Livestock feed"
+              },
+              {
+                "id": "q6_equipment",
+                "label": "Farm equipment"
+              },
+              {
+                "id": "q6_pesticides",
+                "label": "Pesticides"
+              },
+              {
+                "id": "q6_other",
+                "label": "Any other"
+              }
+            ],
+            "condition": {
+              "question_id": 13,
+              "operator": "equals",
+              "option_id": "q5_yes"
+            },
+            "help_text": null,
+            "section": "Credit in kind",
+            "correct_option_id": null
+          },
+          {
+            "id": 15,
+            "position": 7,
+            "text": "What was the amount (value) of the loan in kind?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q7_lt_10k",
+                "label": "< ₹10k"
+              },
+              {
+                "id": "q7_10k_50k",
+                "label": "₹10k–50k"
+              },
+              {
+                "id": "q7_50k_1l",
+                "label": "₹50k–1L"
+              },
+              {
+                "id": "q7_gt_1l",
+                "label": "> ₹1L"
+              }
+            ],
+            "condition": {
+              "question_id": 13,
+              "operator": "equals",
+              "option_id": "q5_yes"
+            },
+            "help_text": null,
+            "section": "Credit in kind",
+            "correct_option_id": null
+          },
+          {
+            "id": 16,
+            "position": 8,
+            "text": "How is the loan in kind repaid?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q8_output_share",
+                "label": "Share in output"
+              },
+              {
+                "id": "q8_cash",
+                "label": "Cash"
+              },
+              {
+                "id": "q8_labour",
+                "label": "Labour"
+              },
+              {
+                "id": "q8_other",
+                "label": "Any other"
+              }
+            ],
+            "condition": {
+              "question_id": 13,
+              "operator": "equals",
+              "option_id": "q5_yes"
+            },
+            "help_text": null,
+            "section": "Credit in kind",
+            "correct_option_id": null
+          },
+          {
+            "id": 17,
+            "position": 9,
+            "text": "Has the loan in kind been fully repaid?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q9_yes",
+                "label": "Yes"
+              },
+              {
+                "id": "q9_no",
+                "label": "No"
+              }
+            ],
+            "condition": {
+              "question_id": 13,
+              "operator": "equals",
+              "option_id": "q5_yes"
+            },
+            "help_text": null,
+            "section": "Credit in kind",
+            "correct_option_id": null
+          }
+        ]
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Admin role required"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "Version not found"
+        }
+      },
+      {
+        "status": 409,
+        "body": {
+          "detail": "Version is already published"
+        }
+      },
+      {
+        "status": 422,
+        "body": {
+          "detail": "version_name is required"
+        }
+      },
+      {
+        "status": 422,
+        "body": {
+          "detail": "A draft must have at least one question"
+        }
+      }
+    ]
+  },
+  "POST /api/versions/{id}/translations/{lang}": {
+    "auth": "admin",
+    "description": "Pre-warm or refresh the cached translation of a PUBLISHED version (e.g. before a demo) so the first mobile ?lang=hi load is instant. One Gemini call; replaces any cached row. lang must be hi (422 otherwise). Keys: title, intro, q<question_id>.text, q<question_id>.opt.<option_id>.",
+    "path_example": "/api/versions/1/translations/hi",
+    "request": null,
+    "response": {
+      "status": 200,
+      "body": {
+        "version_id": 1,
+        "lang": "hi",
+        "translations": {
+          "title": "नाबार्ड – वित्तीय जानकारी (भाग XIII)",
+          "intro": "नमस्ते। मैं नाबार्ड के साथ काम करने वाला सर्वेक्षक हूँ। ...",
+          "q1.text": "क्या पिछले 3 सालों में आप किसी पैसे की जानकारी वाले सत्र में गए हैं?",
+          "q1.opt.q1_yes": "हाँ",
+          "q1.opt.q1_no": "नहीं"
+        },
+        "created_at": "2026-12-03T09:30:00Z"
+      }
+    },
+    "errors": [
+      {
+        "status": 404,
+        "body": {
+          "detail": "Version not found"
+        }
+      },
+      {
+        "status": 409,
+        "body": {
+          "detail": "Only published versions can be translated"
+        }
+      },
+      {
+        "status": 422,
+        "body": {
+          "detail": [
+            {
+              "type": "literal_error",
+              "loc": [
+                "path",
+                "lang"
+              ],
+              "msg": "Input should be 'hi'"
+            }
+          ]
+        }
+      },
+      {
+        "status": 502,
+        "body": {
+          "detail": "Translation failed: Gemini request failed: ..."
+        }
+      }
+    ]
+  },
+  "GET /api/versions/{id}/diff": {
+    "auth": "admin",
+    "description": "Changes in a draft compared to the latest published version, matched by position (W04 'Changes since v1.0'). change is added|edited|removed|options_added. `changes[].fields` lists edited fields (text,type,required,condition,section,correct_option_id,options); change may be added|edited|removed|options_added. `hints` = per draft question, share of submitted responses on the latest published version that were asked it (matched by position); empty when no responses. 409 if the version is not a draft.",
+    "path_example": "/api/versions/2/diff",
+    "request": null,
+    "response": {
+      "status": 200,
+      "body": {
+        "draft_version_id": 2,
+        "base_version": {
+          "id": 1,
+          "version_name": "v1.0 – initial"
+        },
+        "summary": {
+          "added": 1,
+          "edited": 0,
+          "removed": 0,
+          "options_added": 1,
+          "options_removed": 0
+        },
+        "changes": [
+          {
+            "position": 6,
+            "change": "options_added",
+            "question_text": "What was the nature of the loan in kind? (multiple answers allowed)",
+            "added_options": [
+              {
+                "id": "q6_pesticides",
+                "label": "Pesticides"
+              }
+            ],
+            "question_id": null,
+            "fields": [],
+            "removed_options": []
+          },
+          {
+            "position": 9,
+            "change": "added",
+            "question_text": "Has the loan in kind been fully repaid?",
+            "added_options": [],
+            "question_id": null,
+            "fields": [],
+            "removed_options": []
+          }
+        ],
+        "hints": [
+          {
+            "position": 1,
+            "question_id": 9,
+            "asked_pct": 100.0,
+            "n_asked": 248,
+            "n_total": 248
+          },
+          {
+            "position": 2,
+            "question_id": 10,
+            "asked_pct": 64.1,
+            "n_asked": 159,
+            "n_total": 248
+          }
+        ]
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Admin role required"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "Version not found"
+        }
+      },
+      {
+        "status": 409,
+        "body": {
+          "detail": "Version is not a draft"
+        }
+      }
+    ]
+  },
+  "GET /api/mobile/surveys": {
+    "auth": "surveyor",
+    "description": "Surveys that are active, published and assigned to the current surveyor (M02 list). Optional ?lang=en|hi (default en; unknown -> en): with hi each title is Hindi (from the per-version translation cache; if translation fails the English title is returned).",
+    "request": null,
+    "response": {
+      "status": 200,
+      "body": [
+        {
+          "id": 1,
+          "code": "SRV-NAB1",
+          "title": "NABARD – Financial Knowledge (Section XIII)",
+          "version_id": 1,
+          "version_name": "v1.0 – initial",
+          "question_count": 8
+        }
+      ]
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Surveyor role required"
+        }
+      }
+    ],
+    "query": {
+      "lang": "en | hi (optional, default en)"
+    },
+    "examples": {
+      "hindi": {
+        "path_example": "/api/mobile/surveys?lang=hi",
+        "response": {
+          "status": 200,
+          "body": [
+            {
+              "id": 1,
+              "code": "SRV-NAB1",
+              "title": "नाबार्ड – वित्तीय जानकारी (भाग XIII)",
+              "version_id": 1,
+              "version_name": "v1.0 – initial",
+              "question_count": 8
+            }
+          ]
+        }
+      }
+    }
+  },
+  "GET /api/mobile/surveys/by-code/{code}": {
+    "auth": "surveyor",
+    "description": "Latest published version + questions for a survey code (case-insensitive). The survey must be active and assigned to the surveyor. Optional ?lang=en|hi (default en; missing/unknown -> en). With hi, survey.title, survey.intro_script, every question text and every option label are Hindi (Devanagari); ids, positions, conditions, description, help_text and section are unchanged, so answers still send the same option ids. The translation is ONE Gemini call per published version, cached forever. Response has top-level lang (the language actually returned) and translation_error (null, or why Hindi failed; then lang=en and content is English, never 5xx).",
+    "path_example": "/api/mobile/surveys/by-code/SRV-NAB1",
+    "request": null,
+    "response": {
+      "status": 200,
+      "body": {
+        "survey": {
+          "id": 1,
+          "code": "SRV-NAB1",
+          "title": "NABARD – Financial Knowledge (Section XIII)",
+          "description": "Rural Financial Inclusion Survey, Section XIII: financial knowledge and credit in kind.",
+          "intro_script": "Namaste. I am a surveyor working with NABARD. I will ask you a few short questions about financial awareness and loans. There are no right or wrong answers. It will take about 5 minutes."
+        },
+        "version": {
+          "id": 1,
+          "version_number": 1,
+          "version_name": "v1.0 – initial",
+          "published_at": "2026-11-20T06:30:00Z"
+        },
+        "questions": [
+          {
+            "id": 1,
+            "position": 1,
+            "text": "Have you been exposed to any financial awareness sessions in the past 3 years?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q1_yes",
+                "label": "Yes"
+              },
+              {
+                "id": "q1_no",
+                "label": "No"
+              }
+            ],
+            "condition": null,
+            "help_text": null,
+            "section": "Financial awareness",
+            "correct_option_id": null
+          },
+          {
+            "id": 2,
+            "position": 2,
+            "text": "Who organized the financial awareness sessions? (multiple answers allowed)",
+            "type": "multi_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q2_ngo",
+                "label": "NGOs"
+              },
+              {
+                "id": "q2_flc",
+                "label": "Financial literacy centres"
+              },
+              {
+                "id": "q2_bank",
+                "label": "Banks / co-ops / MFIs"
+              },
+              {
+                "id": "q2_govt",
+                "label": "Government agencies"
+              },
+              {
+                "id": "q2_school",
+                "label": "School / College"
+              },
+              {
+                "id": "q2_other",
+                "label": "Any other"
+              }
+            ],
+            "condition": {
+              "question_id": 1,
+              "operator": "equals",
+              "option_id": "q1_yes"
+            },
+            "help_text": "Read all options aloud. More than one can be selected.",
+            "section": "Financial awareness",
+            "correct_option_id": null
+          },
+          {
+            "id": 3,
+            "position": 3,
+            "text": "An investment with a high return is likely to be high risk. True, false, or don't know?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q3_true",
+                "label": "True"
+              },
+              {
+                "id": "q3_false",
+                "label": "False"
+              },
+              {
+                "id": "q3_dont_know",
+                "label": "Don't know"
+              }
+            ],
+            "condition": null,
+            "help_text": null,
+            "section": "Knowledge",
+            "correct_option_id": "q3_true"
+          },
+          {
+            "id": 4,
+            "position": 4,
+            "text": "High inflation means that the cost of living is increasing rapidly. True, false, or don't know?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q4_true",
+                "label": "True"
+              },
+              {
+                "id": "q4_false",
+                "label": "False"
+              },
+              {
+                "id": "q4_dont_know",
+                "label": "Don't know"
+              }
+            ],
+            "condition": null,
+            "help_text": null,
+            "section": "Knowledge",
+            "correct_option_id": "q4_true"
+          },
+          {
+            "id": 5,
+            "position": 5,
+            "text": "Was any loan taken in kind (goods instead of cash) in the past year?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q5_yes",
+                "label": "Yes"
+              },
+              {
+                "id": "q5_no",
+                "label": "No"
+              }
+            ],
+            "condition": null,
+            "help_text": null,
+            "section": "Credit in kind",
+            "correct_option_id": null
+          },
+          {
+            "id": 6,
+            "position": 6,
+            "text": "What was the nature of the loan in kind? (multiple answers allowed)",
+            "type": "multi_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q6_fertilizers",
+                "label": "Fertilizers"
+              },
+              {
+                "id": "q6_seeds",
+                "label": "Seeds"
+              },
+              {
+                "id": "q6_feed",
+                "label": "Livestock feed"
+              },
+              {
+                "id": "q6_equipment",
+                "label": "Farm equipment"
+              },
+              {
+                "id": "q6_other",
+                "label": "Any other"
+              }
+            ],
+            "condition": {
+              "question_id": 5,
+              "operator": "equals",
+              "option_id": "q5_yes"
+            },
+            "help_text": null,
+            "section": "Credit in kind",
+            "correct_option_id": null
+          },
+          {
+            "id": 7,
+            "position": 7,
+            "text": "What was the amount (value) of the loan in kind?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q7_lt_10k",
+                "label": "< ₹10k"
+              },
+              {
+                "id": "q7_10k_50k",
+                "label": "₹10k–50k"
+              },
+              {
+                "id": "q7_50k_1l",
+                "label": "₹50k–1L"
+              },
+              {
+                "id": "q7_gt_1l",
+                "label": "> ₹1L"
+              }
+            ],
+            "condition": {
+              "question_id": 5,
+              "operator": "equals",
+              "option_id": "q5_yes"
+            },
+            "help_text": null,
+            "section": "Credit in kind",
+            "correct_option_id": null
+          },
+          {
+            "id": 8,
+            "position": 8,
+            "text": "How is the loan in kind repaid?",
+            "type": "single_choice",
+            "required": true,
+            "options": [
+              {
+                "id": "q8_output_share",
+                "label": "Share in output"
+              },
+              {
+                "id": "q8_cash",
+                "label": "Cash"
+              },
+              {
+                "id": "q8_labour",
+                "label": "Labour"
+              },
+              {
+                "id": "q8_other",
+                "label": "Any other"
+              }
+            ],
+            "condition": {
+              "question_id": 5,
+              "operator": "equals",
+              "option_id": "q5_yes"
+            },
+            "help_text": null,
+            "section": "Credit in kind",
+            "correct_option_id": null
+          }
+        ],
+        "lang": "en",
+        "translation_error": null
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Surveyor role required"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "Survey not found"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Survey is not assigned to you"
+        }
+      },
+      {
+        "status": 409,
+        "body": {
+          "detail": "Survey is not active"
+        }
+      }
+    ],
+    "query": {
+      "lang": "en | hi (optional, default en)"
+    },
+    "examples": {
+      "hindi": {
+        "path_example": "/api/mobile/surveys/by-code/SRV-NAB1?lang=hi",
+        "note": "questions truncated to 1 for brevity",
+        "response": {
+          "status": 200,
+          "body": {
+            "survey": {
+              "id": 1,
+              "code": "SRV-NAB1",
+              "title": "नाबार्ड – वित्तीय जानकारी (भाग XIII)",
+              "description": "Rural Financial Inclusion Survey, Section XIII: financial knowledge and credit in kind.",
+              "intro_script": "नमस्ते। मैं नाबार्ड के साथ काम करने वाला सर्वेक्षक हूँ। मैं आपसे पैसे की जानकारी और कर्ज़ के बारे में कुछ छोटे सवाल पूछूँगा। कोई जवाब सही या गलत नहीं है। इसमें लगभग 5 मिनट लगेंगे।"
+            },
+            "version": {
+              "id": 1,
+              "version_number": 1,
+              "version_name": "v1.0 – initial",
+              "published_at": "2026-11-20T06:30:00Z"
+            },
+            "questions": [
+              {
+                "id": 1,
+                "position": 1,
+                "text": "क्या पिछले 3 सालों में आप किसी पैसे की जानकारी वाले सत्र में गए हैं?",
+                "type": "single_choice",
+                "required": true,
+                "options": [
+                  {
+                    "id": "q1_yes",
+                    "label": "हाँ"
+                  },
+                  {
+                    "id": "q1_no",
+                    "label": "नहीं"
+                  }
+                ],
+                "condition": null,
+                "help_text": null,
+                "section": "Financial awareness",
+                "correct_option_id": null
+              }
+            ],
+            "lang": "hi",
+            "translation_error": null
+          }
+        }
+      },
+      "hindi_translation_failed": {
+        "path_example": "/api/mobile/surveys/by-code/SRV-NAB1?lang=hi",
+        "note": "English fallback; questions truncated to 1",
+        "response": {
+          "status": 200,
+          "body": {
+            "survey": {
+              "id": 1,
+              "code": "SRV-NAB1",
+              "title": "NABARD – Financial Knowledge (Section XIII)",
+              "description": "Rural Financial Inclusion Survey, Section XIII: financial knowledge and credit in kind.",
+              "intro_script": "Namaste. I am a surveyor working with NABARD. I will ask you a few short questions about financial awareness and loans. There are no right or wrong answers. It will take about 5 minutes."
+            },
+            "version": {
+              "id": 1,
+              "version_number": 1,
+              "version_name": "v1.0 – initial",
+              "published_at": "2026-11-20T06:30:00Z"
+            },
+            "questions": [
+              {
+                "id": 1,
+                "position": 1,
+                "text": "Have you been exposed to any financial awareness sessions in the past 3 years?",
+                "type": "single_choice",
+                "required": true,
+                "options": [
+                  {
+                    "id": "q1_yes",
+                    "label": "Yes"
+                  },
+                  {
+                    "id": "q1_no",
+                    "label": "No"
+                  }
+                ],
+                "condition": null,
+                "help_text": null,
+                "section": "Financial awareness",
+                "correct_option_id": null
+              }
+            ],
+            "lang": "en",
+            "translation_error": "Gemini request failed: 429 RESOURCE_EXHAUSTED"
+          }
+        }
+      }
+    }
+  },
+  "GET /api/mobile/stats/today": {
+    "auth": "surveyor",
+    "description": "Responses submitted today (UTC date) by the current surveyor (M13).",
+    "request": null,
+    "response": {
+      "status": 200,
+      "body": {
+        "responses_today": 7
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Surveyor role required"
+        }
+      }
+    ]
+  },
+  "POST /api/responses": {
+    "auth": "surveyor",
+    "description": "Start a response (status in_progress). respondent_mobile must match ^[6-9]\\d{9}$ and consent must be true.",
+    "request": {
+      "version_id": 1,
+      "respondent_name": "Ramesh Kumar",
+      "respondent_mobile": "9876543210",
+      "consent": true
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "id": 249,
+        "public_id": "R-0249",
+        "survey_id": 1,
+        "version_id": 1,
+        "version_name": "v1.0 – initial",
+        "surveyor": {
+          "id": 2,
+          "name": "Anita Sharma"
+        },
+        "respondent_name": "Ramesh Kumar",
+        "respondent_mobile": "9876543210",
+        "consent": true,
+        "status": "in_progress",
+        "ai_mode_used": false,
+        "started_at": "2026-11-30T10:30:12Z",
+        "submitted_at": null,
+        "answers": []
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Surveyor role required"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "Version not found"
+        }
+      },
+      {
+        "status": 409,
+        "body": {
+          "detail": "Version is not published"
+        }
+      },
+      {
+        "status": 422,
+        "body": {
+          "detail": "respondent_mobile must be a valid 10-digit Indian mobile number"
+        }
+      },
+      {
+        "status": 422,
+        "body": {
+          "detail": "consent is required"
+        }
+      }
+    ]
+  },
+  "GET /api/responses/{id}": {
+    "auth": "any",
+    "description": "Response + answers. Surveyors can read only their own responses (resume); admins can read any (results drawer).",
+    "path_example": "/api/responses/249",
+    "request": null,
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 249,
+        "public_id": "R-0249",
+        "survey_id": 1,
+        "version_id": 1,
+        "version_name": "v1.0 – initial",
+        "surveyor": {
+          "id": 2,
+          "name": "Anita Sharma"
+        },
+        "respondent_name": "Ramesh Kumar",
+        "respondent_mobile": "9876543210",
+        "consent": true,
+        "status": "in_progress",
+        "ai_mode_used": true,
+        "started_at": "2026-11-30T10:30:12Z",
+        "submitted_at": null,
+        "answers": [
+          {
+            "question_id": 1,
+            "value": {
+              "option_id": "q1_yes"
+            },
+            "source": "ai",
+            "transcript": "yes, some NGO people came once",
+            "confidence": 0.94,
+            "attempts": 1,
+            "updated_at": "2026-11-30T10:31:02Z"
+          },
+          {
+            "question_id": 2,
+            "value": {
+              "option_ids": [
+                "q2_ngo",
+                "q2_bank"
+              ]
+            },
+            "source": "ai",
+            "transcript": "the NGO and the bank people",
+            "confidence": 0.88,
+            "attempts": 1,
+            "updated_at": "2026-11-30T10:31:40Z"
+          },
+          {
+            "question_id": 3,
+            "value": {
+              "option_id": "q3_true"
+            },
+            "source": "ai_confirmed",
+            "transcript": "hmm... maybe, I think so",
+            "confidence": 0.52,
+            "attempts": 2,
+            "updated_at": "2026-11-30T10:33:05Z"
+          },
+          {
+            "question_id": 4,
+            "value": {
+              "option_id": "q4_true"
+            },
+            "source": "ai",
+            "transcript": "true, prices go up fast",
+            "confidence": 0.91,
+            "attempts": 1,
+            "updated_at": "2026-11-30T10:33:48Z"
+          },
+          {
+            "question_id": 5,
+            "value": {
+              "option_id": "q5_no"
+            },
+            "source": "manual",
+            "transcript": null,
+            "confidence": null,
+            "attempts": 0,
+            "updated_at": "2026-11-30T10:34:20Z"
+          }
+        ]
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Not your response"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "Response not found"
+        }
+      }
+    ]
+  },
+  "PUT /api/responses/{id}/answers/{question_id}": {
+    "auth": "surveyor",
+    "description": "Upsert one answer (saved as soon as it is given). value shape: {option_id} for single_choice, {option_ids:[...]} (at least one) for multi_choice. source is manual|ai|ai_confirmed; transcript/confidence/attempts are null/0 for manual. value=null deletes the answer (used when a question becomes hidden or on Undo).",
+    "path_example": "/api/responses/249/answers/2",
+    "request": {
+      "value": {
+        "option_ids": [
+          "q2_ngo",
+          "q2_bank"
+        ]
+      },
+      "source": "ai",
+      "transcript": "the NGO and the bank people",
+      "confidence": 0.88,
+      "attempts": 1
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "question_id": 2,
+        "value": {
+          "option_ids": [
+            "q2_ngo",
+            "q2_bank"
+          ]
+        },
+        "source": "ai",
+        "transcript": "the NGO and the bank people",
+        "confidence": 0.88,
+        "attempts": 1,
+        "updated_at": "2026-11-30T10:31:40Z"
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Not your response"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "Response not found"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "Question not in this response's version"
+        }
+      },
+      {
+        "status": 409,
+        "body": {
+          "detail": "Response already submitted"
+        }
+      },
+      {
+        "status": 422,
+        "body": {
+          "detail": "Option 'q2_xyz' does not exist on question 2"
+        }
+      },
+      {
+        "status": 422,
+        "body": {
+          "detail": "single_choice answer must have exactly one option_id"
+        }
+      }
+    ]
+  },
+  "POST /api/responses/{id}/submit": {
+    "auth": "surveyor",
+    "description": "Validate (every required VISIBLE question answered; answers to hidden questions are deleted) and lock the response.",
+    "path_example": "/api/responses/249/submit",
+    "request": null,
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 249,
+        "public_id": "R-0249",
+        "status": "submitted",
+        "ai_mode_used": true,
+        "started_at": "2026-11-30T10:30:12Z",
+        "submitted_at": "2026-11-30T10:35:02Z",
+        "duration_seconds": 290,
+        "answers_count": 5
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Not your response"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "Response not found"
+        }
+      },
+      {
+        "status": 409,
+        "body": {
+          "detail": "Response already submitted"
+        }
+      },
+      {
+        "status": 422,
+        "body": {
+          "detail": "Missing required answers: Q4"
+        }
+      }
+    ]
+  },
+  "POST /api/ai/interpret": {
+    "auth": "surveyor",
+    "description": "Multipart upload. One Gemini call transcribes the audio and maps it to an option. The backend validates value against the question; an invalid value comes back as value=null, needs_clarification=true. Audio is never stored. The client decides accept (confidence >= threshold and value != null) / re-ask / surveyor confirm. Optional form field language = en|hi (default en; unknown -> en). With hi the prompt says the respondent speaks Hindi (may mix English), the transcript comes back in the language spoken (Devanagari for Hindi), Hindi synonyms are understood (हाँ/हां/जी हाँ -> Yes, नहीं/ना -> No, पता नहीं/मालूम नहीं -> Don't know, सही/गलत -> True/False) and options are shown with English + cached Hindi labels. value still holds option ids; response shape is unchanged.",
+    "examples": {
+      "multi_choice": {
+        "request_fields": {
+          "question_id": 2
+        },
+        "response": {
+          "transcript": "the NGO and the bank people",
+          "value": {
+            "option_ids": [
+              "q2_ngo",
+              "q2_bank"
+            ]
+          },
+          "confidence": 0.88,
+          "needs_clarification": false,
+          "reason": "Two organizers named: NGOs and a bank"
+        }
+      },
+      "unclear": {
+        "request_fields": {
+          "question_id": 3
+        },
+        "response": {
+          "transcript": "hmm... maybe, I think so",
+          "value": null,
+          "confidence": 0.31,
+          "needs_clarification": true,
+          "reason": "Answer does not clearly match True, False or Don't know"
+        }
+      },
+      "hindi": {
+        "request_fields": {
+          "question_id": 1,
+          "language": "hi"
+        },
+        "response": {
+          "transcript": "हाँ जी, एक बार एनजीओ वाले आए थे",
+          "value": {
+            "option_id": "q1_yes"
+          },
+          "confidence": 0.93,
+          "needs_clarification": false,
+          "reason": "Respondent said haan ji (yes)"
+        }
+      }
+    },
+    "request": {
+      "content_type": "multipart/form-data",
+      "fields": {
+        "audio": "file (audio/m4a, audio/mp4, audio/aac, audio/wav, audio/webm; max ~5 MB / 30 s)",
+        "question_id": "integer, e.g. 1",
+        "language": "optional: en | hi (default en)"
+      }
+    },
+    "response": {
+      "status": 200,
+      "body": {
+        "transcript": "yes, some NGO people came once",
+        "value": {
+          "option_id": "q1_yes"
+        },
+        "confidence": 0.94,
+        "needs_clarification": false,
+        "reason": "Respondent clearly said yes"
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Surveyor role required"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "Question not found"
+        }
+      },
+      {
+        "status": 422,
+        "body": {
+          "detail": "audio file is required"
+        }
+      },
+      {
+        "status": 413,
+        "body": {
+          "detail": "Audio file too large"
+        }
+      },
+      {
+        "status": 502,
+        "body": {
+          "detail": "AI service unavailable, answer manually"
+        }
+      }
+    ]
+  },
+  "GET /api/surveys/{id}/results": {
+    "auth": "admin",
+    "description": "KPIs + per-question aggregates over SUBMITTED responses. Filters are optional: version_id (omit = all versions), from/to (ISO dates on submitted_at), surveyor_id. pct values are percentages 0-100 with 1 decimal; for multi_choice they are % of respondents asked, so they can sum to more than 100. condition is a human-readable rule (null when the question is always shown). Deltas compare the last 7 days with the 7 days before.",
+    "query": {
+      "version_id": 1,
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "surveyor_id": 2
+    },
+    "path_example": "/api/surveys/1/results",
+    "request": null,
+    "response": {
+      "status": 200,
+      "body": {
+        "survey_id": 1,
+        "version_id": null,
+        "filters": {
+          "version_id": null,
+          "from": null,
+          "to": null,
+          "surveyor_id": null
+        },
+        "kpis": {
+          "total_responses": 248,
+          "completion_rate": 94.7,
+          "avg_duration_seconds": 412,
+          "ai_captured_pct": 81.6,
+          "surveyor_confirmations": 37,
+          "deltas": {
+            "total_responses": 32,
+            "completion_rate": 1.8,
+            "avg_duration_seconds": -24,
+            "ai_captured_pct": 4.2,
+            "surveyor_confirmations": -5
+          }
+        },
+        "questions": [
+          {
+            "question_id": 1,
+            "position": 1,
+            "text": "Have you been exposed to any financial awareness sessions in the past 3 years?",
+            "type": "single_choice",
+            "section": "Financial awareness",
+            "n_asked": 248,
+            "n_total": 248,
+            "condition": null,
+            "options": [
+              {
+                "id": "q1_yes",
+                "label": "Yes",
+                "count": 159,
+                "pct": 64.1
+              },
+              {
+                "id": "q1_no",
+                "label": "No",
+                "count": 89,
+                "pct": 35.9
+              }
+            ],
+            "correct_option_id": null,
+            "pct_correct": null
+          },
+          {
+            "question_id": 2,
+            "position": 2,
+            "text": "Who organized the financial awareness sessions? (multiple answers allowed)",
+            "type": "multi_choice",
+            "section": "Financial awareness",
+            "n_asked": 159,
+            "n_total": 248,
+            "condition": "Q1 = Yes",
+            "options": [
+              {
+                "id": "q2_ngo",
+                "label": "NGOs",
+                "count": 71,
+                "pct": 44.7
+              },
+              {
+                "id": "q2_flc",
+                "label": "Financial literacy centres",
+                "count": 52,
+                "pct": 32.7
+              },
+              {
+                "id": "q2_bank",
+                "label": "Banks / co-ops / MFIs",
+                "count": 88,
+                "pct": 55.3
+              },
+              {
+                "id": "q2_govt",
+                "label": "Government agencies",
+                "count": 40,
+                "pct": 25.2
+              },
+              {
+                "id": "q2_school",
+                "label": "School / College",
+                "count": 12,
+                "pct": 7.5
+              },
+              {
+                "id": "q2_other",
+                "label": "Any other",
+                "count": 9,
+                "pct": 5.7
+              }
+            ],
+            "correct_option_id": null,
+            "pct_correct": null
+          },
+          {
+            "question_id": 3,
+            "position": 3,
+            "text": "An investment with a high return is likely to be high risk. True, false, or don't know?",
+            "type": "single_choice",
+            "section": "Knowledge",
+            "n_asked": 248,
+            "n_total": 248,
+            "condition": null,
+            "options": [
+              {
+                "id": "q3_true",
+                "label": "True",
+                "count": 142,
+                "pct": 57.3
+              },
+              {
+                "id": "q3_false",
+                "label": "False",
+                "count": 61,
+                "pct": 24.6
+              },
+              {
+                "id": "q3_dont_know",
+                "label": "Don't know",
+                "count": 45,
+                "pct": 18.1
+              }
+            ],
+            "correct_option_id": "q3_true",
+            "pct_correct": 57.3
+          },
+          {
+            "question_id": 4,
+            "position": 4,
+            "text": "High inflation means that the cost of living is increasing rapidly. True, false, or don't know?",
+            "type": "single_choice",
+            "section": "Knowledge",
+            "n_asked": 248,
+            "n_total": 248,
+            "condition": null,
+            "options": [
+              {
+                "id": "q4_true",
+                "label": "True",
+                "count": 171,
+                "pct": 69.0
+              },
+              {
+                "id": "q4_false",
+                "label": "False",
+                "count": 38,
+                "pct": 15.3
+              },
+              {
+                "id": "q4_dont_know",
+                "label": "Don't know",
+                "count": 39,
+                "pct": 15.7
+              }
+            ],
+            "correct_option_id": "q4_true",
+            "pct_correct": 69.0
+          },
+          {
+            "question_id": 5,
+            "position": 5,
+            "text": "Was any loan taken in kind (goods instead of cash) in the past year?",
+            "type": "single_choice",
+            "section": "Credit in kind",
+            "n_asked": 248,
+            "n_total": 248,
+            "condition": null,
+            "options": [
+              {
+                "id": "q5_yes",
+                "label": "Yes",
+                "count": 94,
+                "pct": 37.9
+              },
+              {
+                "id": "q5_no",
+                "label": "No",
+                "count": 154,
+                "pct": 62.1
+              }
+            ],
+            "correct_option_id": null,
+            "pct_correct": null
+          },
+          {
+            "question_id": 6,
+            "position": 6,
+            "text": "What was the nature of the loan in kind? (multiple answers allowed)",
+            "type": "multi_choice",
+            "section": "Credit in kind",
+            "n_asked": 94,
+            "n_total": 248,
+            "condition": "Q5 = Yes",
+            "options": [
+              {
+                "id": "q6_fertilizers",
+                "label": "Fertilizers",
+                "count": 61,
+                "pct": 64.9
+              },
+              {
+                "id": "q6_seeds",
+                "label": "Seeds",
+                "count": 48,
+                "pct": 51.1
+              },
+              {
+                "id": "q6_feed",
+                "label": "Livestock feed",
+                "count": 22,
+                "pct": 23.4
+              },
+              {
+                "id": "q6_equipment",
+                "label": "Farm equipment",
+                "count": 15,
+                "pct": 16.0
+              },
+              {
+                "id": "q6_other",
+                "label": "Any other",
+                "count": 6,
+                "pct": 6.4
+              }
+            ],
+            "correct_option_id": null,
+            "pct_correct": null
+          },
+          {
+            "question_id": 7,
+            "position": 7,
+            "text": "What was the amount (value) of the loan in kind?",
+            "type": "single_choice",
+            "section": "Credit in kind",
+            "n_asked": 94,
+            "n_total": 248,
+            "condition": "Q5 = Yes",
+            "options": [
+              {
+                "id": "q7_lt_10k",
+                "label": "< ₹10k",
+                "count": 31,
+                "pct": 33.0
+              },
+              {
+                "id": "q7_10k_50k",
+                "label": "₹10k–50k",
+                "count": 40,
+                "pct": 42.6
+              },
+              {
+                "id": "q7_50k_1l",
+                "label": "₹50k–1L",
+                "count": 17,
+                "pct": 18.1
+              },
+              {
+                "id": "q7_gt_1l",
+                "label": "> ₹1L",
+                "count": 6,
+                "pct": 6.4
+              }
+            ],
+            "correct_option_id": null,
+            "pct_correct": null
+          },
+          {
+            "question_id": 8,
+            "position": 8,
+            "text": "How is the loan in kind repaid?",
+            "type": "single_choice",
+            "section": "Credit in kind",
+            "n_asked": 94,
+            "n_total": 248,
+            "condition": "Q5 = Yes",
+            "options": [
+              {
+                "id": "q8_output_share",
+                "label": "Share in output",
+                "count": 28,
+                "pct": 29.8
+              },
+              {
+                "id": "q8_cash",
+                "label": "Cash",
+                "count": 51,
+                "pct": 54.3
+              },
+              {
+                "id": "q8_labour",
+                "label": "Labour",
+                "count": 11,
+                "pct": 11.7
+              },
+              {
+                "id": "q8_other",
+                "label": "Any other",
+                "count": 4,
+                "pct": 4.3
+              }
+            ],
+            "correct_option_id": null,
+            "pct_correct": null
+          }
+        ]
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Admin role required"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "Survey not found"
+        }
+      },
+      {
+        "status": 422,
+        "body": {
+          "detail": "Version 9 does not belong to survey 1"
+        }
+      }
+    ]
+  },
+  "GET /api/surveys/{id}/responses": {
+    "auth": "admin",
+    "description": "Responses table (paged, newest first). Same filters as /results plus status and page/page_size (default 1/25). Mobile numbers are masked. ai_pct = % of answers with source ai or ai_confirmed. Open a row with GET /api/responses/{id}.",
+    "query": {
+      "version_id": 1,
+      "status": "submitted",
+      "surveyor_id": 2,
+      "from": "2026-11-01",
+      "to": "2026-11-30",
+      "page": 1,
+      "page_size": 25
+    },
+    "path_example": "/api/surveys/1/responses",
+    "request": null,
+    "response": {
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": 249,
+            "public_id": "R-0249",
+            "respondent_name": "Ramesh Kumar",
+            "respondent_mobile": "98•••••210",
+            "surveyor": {
+              "id": 2,
+              "name": "Anita Sharma"
+            },
+            "version_id": 1,
+            "version_name": "v1.0 – initial",
+            "status": "submitted",
+            "ai_pct": 80.0,
+            "duration_seconds": 290,
+            "started_at": "2026-11-30T10:30:12Z",
+            "submitted_at": "2026-11-30T10:35:02Z"
+          },
+          {
+            "id": 248,
+            "public_id": "R-0248",
+            "respondent_name": "Lakshmi Behera",
+            "respondent_mobile": "94•••••118",
+            "surveyor": {
+              "id": 3,
+              "name": "Rahul Verma"
+            },
+            "version_id": 1,
+            "version_name": "v1.0 – initial",
+            "status": "in_progress",
+            "ai_pct": 100.0,
+            "duration_seconds": null,
+            "started_at": "2026-11-30T09:52:40Z",
+            "submitted_at": null
+          }
+        ],
+        "total": 262,
+        "page": 1,
+        "page_size": 25
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Admin role required"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "Survey not found"
+        }
+      }
+    ]
+  },
+  "GET /api/surveys/{id}/export.csv": {
+    "auth": "admin",
+    "description": "CSV download, one row per response, one column per question (option labels; multi_choice joined with '; '). Same filters as /results. Full mobile numbers (admin only).",
+    "query": {
+      "version_id": 1
+    },
+    "path_example": "/api/surveys/1/export.csv",
+    "request": null,
+    "response": {
+      "status": 200,
+      "headers": {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": "attachment; filename=\"SRV-NAB1-responses.csv\""
+      },
+      "body": "public_id,respondent_name,respondent_mobile,surveyor,version,status,started_at,submitted_at,duration_seconds,Q1,Q2,Q3,Q4,Q5,Q6,Q7,Q8\nR-0249,Ramesh Kumar,9876543210,Anita Sharma,v1.0 – initial,submitted,2026-11-30T10:30:12Z,2026-11-30T10:35:02Z,290,Yes,NGOs; Banks / co-ops / MFIs,True,True,No,,,\n"
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Admin role required"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "Survey not found"
+        }
+      }
+    ]
+  },
+  "POST /api/surveys/{id}/analysis": {
+    "auth": "admin",
+    "description": "Generate a new AI analysis: backend aggregates + quality flags go to Gemini, which returns {key_findings[], patterns[], quality_flags[]}. Saved and returned. severity is info|warning|critical. Body optional (version_id null = all versions).",
+    "path_example": "/api/surveys/1/analysis",
+    "request": {
+      "version_id": null
+    },
+    "response": {
+      "status": 201,
+      "body": {
+        "id": 3,
+        "survey_id": 1,
+        "version_id": null,
+        "key_findings": [
+          "64.1% of respondents attended a financial awareness session in the past 3 years; banks / co-ops / MFIs were the most common organizers (55.3% of those asked).",
+          "69.0% correctly identified that high inflation raises the cost of living, but only 57.3% understood the risk-return trade-off.",
+          "37.9% took a loan in kind, mostly fertilizers (64.9%) and seeds (51.1%); cash is the most common repayment mode (54.3%)."
+        ],
+        "patterns": [
+          "Respondents who attended awareness sessions answered both knowledge questions correctly more often than those who did not.",
+          "Loans in kind above ₹50k are rare (24.5% of borrowers) and are mostly repaid with a share of output."
+        ],
+        "quality_flags": [
+          {
+            "title": "Very fast interviews",
+            "detail": "9 interviews were completed in under 2 minutes (all by one surveyor). Review them before using the data.",
+            "severity": "warning"
+          },
+          {
+            "title": "Many surveyor confirmations on Q3",
+            "detail": "21 of 37 surveyor confirmations were on Q3 (high risk = high return). Consider rephrasing the question.",
+            "severity": "warning"
+          },
+          {
+            "title": "Duplicate mobile numbers",
+            "detail": "2 mobile numbers appear in more than one response.",
+            "severity": "info"
+          }
+        ],
+        "content_md": "## Key findings\n- 64.1% of respondents attended a financial awareness session...\n\n## Patterns\n- Respondents who attended awareness sessions answered both knowledge questions correctly more often...\n\n## Data-quality flags\n- **Very fast interviews**: 9 interviews were completed in under 2 minutes...",
+        "created_by": {
+          "id": 1,
+          "name": "Admin"
+        },
+        "generated_at": "2026-11-30T10:45:02Z"
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Admin role required"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "Survey not found"
+        }
+      },
+      {
+        "status": 422,
+        "body": {
+          "detail": "No submitted responses to analyse"
+        }
+      },
+      {
+        "status": 502,
+        "body": {
+          "detail": "AI service unavailable, try again"
+        }
+      }
+    ]
+  },
+  "GET /api/surveys/{id}/analysis": {
+    "auth": "admin",
+    "description": "Latest saved AI analysis for the survey. Optional ?version_id=.",
+    "path_example": "/api/surveys/1/analysis",
+    "request": null,
+    "response": {
+      "status": 200,
+      "body": {
+        "id": 3,
+        "survey_id": 1,
+        "version_id": null,
+        "key_findings": [
+          "64.1% of respondents attended a financial awareness session in the past 3 years; banks / co-ops / MFIs were the most common organizers (55.3% of those asked).",
+          "69.0% correctly identified that high inflation raises the cost of living, but only 57.3% understood the risk-return trade-off.",
+          "37.9% took a loan in kind, mostly fertilizers (64.9%) and seeds (51.1%); cash is the most common repayment mode (54.3%)."
+        ],
+        "patterns": [
+          "Respondents who attended awareness sessions answered both knowledge questions correctly more often than those who did not.",
+          "Loans in kind above ₹50k are rare (24.5% of borrowers) and are mostly repaid with a share of output."
+        ],
+        "quality_flags": [
+          {
+            "title": "Very fast interviews",
+            "detail": "9 interviews were completed in under 2 minutes (all by one surveyor). Review them before using the data.",
+            "severity": "warning"
+          },
+          {
+            "title": "Many surveyor confirmations on Q3",
+            "detail": "21 of 37 surveyor confirmations were on Q3 (high risk = high return). Consider rephrasing the question.",
+            "severity": "warning"
+          },
+          {
+            "title": "Duplicate mobile numbers",
+            "detail": "2 mobile numbers appear in more than one response.",
+            "severity": "info"
+          }
+        ],
+        "content_md": "## Key findings\n- 64.1% of respondents attended a financial awareness session...\n\n## Patterns\n- Respondents who attended awareness sessions answered both knowledge questions correctly more often...\n\n## Data-quality flags\n- **Very fast interviews**: 9 interviews were completed in under 2 minutes...",
+        "created_by": {
+          "id": 1,
+          "name": "Admin"
+        },
+        "generated_at": "2026-11-30T10:45:02Z"
+      }
+    },
+    "errors": [
+      {
+        "status": 401,
+        "body": {
+          "detail": "Not authenticated"
+        }
+      },
+      {
+        "status": 403,
+        "body": {
+          "detail": "Admin role required"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "Survey not found"
+        }
+      },
+      {
+        "status": 404,
+        "body": {
+          "detail": "No analysis yet"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# The job names (backend, web, mobile) are the required status checks.
+# No workflow-level path filters: a required check that never runs blocks the PR.
+# Each job always runs and skips its steps while its app folder does not exist yet.
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Skip notice
+        if: hashFiles('backend/requirements.txt') == ''
+        run: echo "backend/requirements.txt not found, skipping backend tests."
+
+      - uses: actions/setup-python@v5
+        if: hashFiles('backend/requirements.txt') != ''
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        if: hashFiles('backend/requirements.txt') != ''
+        run: pip install -r backend/requirements.txt
+
+      - name: Run pytest
+        if: hashFiles('backend/requirements.txt') != ''
+        working-directory: backend
+        run: pytest -q
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Skip notice
+        if: hashFiles('web/package.json') == ''
+        run: echo "web/package.json not found, skipping web tests."
+
+      - uses: actions/setup-node@v4
+        if: hashFiles('web/package.json') != ''
+        with:
+          node-version: 22
+          cache: ${{ hashFiles('web/package-lock.json') != '' && 'npm' || '' }}
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        if: hashFiles('web/package.json') != ''
+        working-directory: web
+        run: npm ci
+
+      - name: Run Vitest
+        if: hashFiles('web/package.json') != ''
+        working-directory: web
+        run: npm test -- --run
+
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Skip notice
+        if: hashFiles('mobile/package.json') == ''
+        run: echo "mobile/package.json not found, skipping mobile tests."
+
+      - uses: actions/setup-node@v4
+        if: hashFiles('mobile/package.json') != ''
+        with:
+          node-version: 22
+          cache: ${{ hashFiles('mobile/package-lock.json') != '' && 'npm' || '' }}
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Install dependencies
+        if: hashFiles('mobile/package.json') != ''
+        working-directory: mobile
+        run: npm ci
+
+      - name: Run Jest
+        if: hashFiles('mobile/package.json') != ''
+        working-directory: mobile
+        run: npm test -- --ci
