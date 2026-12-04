@@ -503,7 +503,6 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
     // ---------- M08 · listening / processing ----------
     if (state.status === 'listening' || state.status === 'processing') {
       const processing = state.status === 'processing';
-      const heard = state.last?.transcript;
       return (
         <View style={s.root}>
           <ScrollView contentContainerStyle={s.content}>
@@ -526,18 +525,6 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
               <Text style={s.listenTitle}>{t(processing ? 'ai.understanding' : 'ai.listenTitle')}</Text>
               {!processing && <SayHint s={s} type={q.type} labels={labels} lang={lang} />}
             </FadeIn>
-
-            <View accessibilityLiveRegion="polite" style={s.transcript}>
-              <View style={s.transcriptHead}>
-                <PulseDot color={ai.fuchsia} />
-                <Text style={s.transcriptLabel}>{t(heard ? 'ai.lastHeard' : 'ai.liveTranscript')}</Text>
-              </View>
-              {heard ? (
-                <Text style={s.transcriptText}>“{heard}”</Text>
-              ) : (
-                <Text style={[s.transcriptText, { color: colors.placeholder }]}>{t('ai.transcriptPlaceholder')}</Text>
-              )}
-            </View>
 
             {!open && (
               <View style={{ marginTop: 16 }}>
@@ -689,11 +676,6 @@ function SayHint({ s, type, labels, lang }: { s: S; type: string; labels: string
       {after}
     </Text>
   );
-}
-
-function PulseDot({ color }: { color: string }) {
-  const opacity = usePulse(1, 0.35, 1200);
-  return <Animated.View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color, opacity }} />;
 }
 
 /** M10 speaker icon with a soft pulsing ring. */
@@ -849,27 +831,6 @@ const makeStyles = (colors: Colors, ai: AiColors) =>
     listenTitle: { textAlign: 'center', fontFamily: fonts.semibold, fontSize: 20, lineHeight: 28, color: colors.text },
     hint: { marginTop: 2, textAlign: 'center', fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.textTertiary },
     hintStrong: { fontFamily: fonts.semibold, color: colors.textSecondary },
-    transcript: {
-      marginTop: 16,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: ai.tintBorder,
-      borderTopLeftRadius: 16,
-      borderTopRightRadius: 16,
-      borderBottomRightRadius: 16,
-      borderBottomLeftRadius: 6,
-      paddingHorizontal: 16,
-      paddingTop: 12,
-      paddingBottom: 14,
-      shadowColor: ai.violet,
-      shadowOpacity: 0.12,
-      shadowRadius: 12,
-      shadowOffset: { width: 0, height: 6 },
-      elevation: 1,
-    },
-    transcriptHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    transcriptLabel: { fontFamily: fonts.semibold, fontSize: 12, color: ai.text },
-    transcriptText: { marginTop: 6, fontFamily: fonts.regular, fontSize: 17, lineHeight: 24, color: colors.text },
     stopBtn: {
       flex: 1,
       height: 56,

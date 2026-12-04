@@ -70,13 +70,14 @@ describe('AiQuestion screens', () => {
     expect(screen.getByRole('button', { name: 'Skip question' })).toBeOnTheScreen();
   });
 
-  it('M08: listening shows the hint, an honest transcript placeholder, and Stop', async () => {
+  it('M08: listening shows the hint and Stop, with no transcript box', async () => {
     await renderAi();
     await fireEvent.press(screen.getByRole('button', { name: 'Skip reading' }));
     expect(await screen.findByText('Listening… speak your answer')).toBeOnTheScreen();
     expect(screen.getByText('AI is listening')).toBeOnTheScreen();
     expect(screen.getByLabelText('Say Yes or No')).toBeOnTheScreen();
-    expect(screen.getByText('Your words appear here after you stop')).toBeOnTheScreen();
+    expect(screen.queryByText('Your words appear here after you stop')).toBeNull();
+    expect(screen.queryByText('Live transcript')).toBeNull();
     expect(screen.getByRole('timer')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Stop' })).toBeOnTheScreen();
   });
