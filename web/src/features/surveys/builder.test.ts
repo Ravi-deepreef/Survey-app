@@ -1,5 +1,6 @@
-import { nabardQuestions } from '@/test/msw/surveysDb'
+import { nabardQuestions, openTextQuestion } from '@/test/msw/surveysDb'
 import {
+  cleanRules,
   conditionalCount,
   earlierQuestions,
   newQuestion,
@@ -43,5 +44,27 @@ describe('builder logic', () => {
     expect(validateQuestions(bad)).toMatch(/Q1.*question text/i)
     const badOpt = [{ ...qs[0], options: [{ id: 'a', label: '' }] }]
     expect(validateQuestions(badOpt)).toMatch(/Q1.*option/i)
+  })
+
+  describe('open_text questions', () => {
+    const open = openTextQuestion(10, 2)
+    const withOpen = [qs[0], open, qs[2]]
+
+    it('validateQuestions allows an open_text question with no options', () => {
+      expect(validateQuestions(withOpen)).toBeNull()
+    })
+
+    it('validateQuestions still requires an option on choice questions', () => {
+      expect(validateQuestions([{ ...qs[0], options: [] }])).toMatch(/Q1.*option/i)
+    })
+
+    it('earlierQuestions never offers an open_text question as a rule parent', () => {
+      expect(earlierQuestions(withOpen, 2).map((q) => q.id)).toEqual([1])
+    })
+
+    it('cleanRules drops a rule whose parent is open_text', () => {
+      const dependent = { ...qs[2], condition: { question_id: 10, operator: 'equals' as const, option_id: '' } }
+      expect(cleanRules([qs[0], open, dependent])[2].condition).toBeNull()
+    })
   })
 })

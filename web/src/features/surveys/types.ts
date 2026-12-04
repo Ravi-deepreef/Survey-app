@@ -1,6 +1,6 @@
 // Mirrors backend/app/schemas/surveys.py and docs/api-examples.json.
 export type SurveyStatus = 'draft' | 'active' | 'closed'
-export type QuestionType = 'single_choice' | 'multi_choice'
+export type QuestionType = 'single_choice' | 'multi_choice' | 'open_text'
 
 export type Option = { id: string; label: string }
 

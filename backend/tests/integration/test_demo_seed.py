@@ -160,3 +160,9 @@ def test_seed_main_demo_flag(monkeypatch, engine, session_factory):
     main(["--demo"])
     with session_factory() as s:
         assert _count(s, Response) == 50
+
+
+def test_demo_responses_use_v1(demo_db):
+    # Demo answers cover Q1-Q8, so they go into v1 (v2 adds the open question Q9).
+    v1 = demo_db.scalar(select(SurveyVersion).where(SurveyVersion.version_number == 1))
+    assert {r.version_id for r in _responses(demo_db)} == {v1.id}

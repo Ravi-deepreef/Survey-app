@@ -5,8 +5,9 @@ export type Answers = Record<number, AnswerValue | undefined>;
 
 export const isAnswered = (answers: Answers, questionId: number) => !!answers[questionId];
 
+/** Chosen option ids; [] for no answer or an open-text answer ({ text }). */
 export const selectedIds = (value: AnswerValue | undefined): string[] =>
-  !value ? [] : 'option_id' in value ? [value.option_id] : value.option_ids;
+  !value ? [] : 'option_id' in value ? [value.option_id] : 'option_ids' in value ? value.option_ids : [];
 
 /**
  * PROJECT_CONTEXT §6: visible if there is no condition, or the parent is visible
@@ -50,12 +51,14 @@ export function conditionText(q: Question, questions: Question[]): string {
   return `Q${i + 1} ${q.condition.operator === 'includes' ? 'includes' : '='} ${label}`;
 }
 
-/** Labels of the chosen options, e.g. "NGOs, Banks". */
+/** Labels of the chosen options, e.g. "NGOs, Banks"; the text itself for an open-text answer. */
 export const answerLabel = (q: Question, value: AnswerValue | undefined) =>
-  q.options
-    .filter((o) => selectedIds(value).includes(o.id))
-    .map((o) => o.label)
-    .join(', ');
+  value && 'text' in value
+    ? value.text
+    : q.options
+        .filter((o) => selectedIds(value).includes(o.id))
+        .map((o) => o.label)
+        .join(', ');
 
 /**
  * Why a hidden question is skipped, naming the first unmet rule up the chain:

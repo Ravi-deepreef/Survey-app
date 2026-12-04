@@ -43,3 +43,9 @@ export const sampleQuestions: Question[] = [
   }),
   q(4, 'Was any loan taken in kind?', 'single_choice', [['q4_yes', 'Yes'], ['q4_no', 'No']]),
 ];
+
+/** An open-ended question (SRV-NAB1 Q9): no options, answer value is { text }. */
+export const openTextQuestion: Question = q(9, 'What did you use your last loan for?', 'open_text', []);
+
+/** Q1 single (Yes/No) then the open-text question (always shown). */
+export const openTextQuestions: Question[] = [sampleQuestions[0], { ...openTextQuestion, position: 2 }];

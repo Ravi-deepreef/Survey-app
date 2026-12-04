@@ -64,6 +64,22 @@ export function nabardQuestions(firstId: number): Question[] {
   ]
 }
 
+/** An open-ended question (answer stored as `{text}`); never a rule parent. */
+export function openTextQuestion(id: number, position = 1): Question {
+  return {
+    id,
+    position,
+    text: 'What would help you manage money better?',
+    type: 'open_text',
+    required: false,
+    options: [],
+    condition: null,
+    help_text: null,
+    section: 'Feedback',
+    correct_option_id: null,
+  }
+}
+
 type Db = { surveys: Survey[]; versions: Version[]; nextId: number }
 export let db: Db
 

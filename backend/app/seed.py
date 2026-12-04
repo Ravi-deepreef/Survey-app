@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings, get_settings
 from app.models import Question, Setting, Survey, SurveyVersion, User
 from app.security import hash_password
+from app.services.surveys import _copy_questions
 
 SURVEYOR_PASSWORD = "survey123"
 SURVEYORS = [
@@ -29,6 +30,14 @@ INTRO_SCRIPT = (
     "financial awareness takes about 7 minutes. Your answers are confidential."
 )
 VERSION_NAME = "v1.0 – initial"
+
+# v2 = v1 unchanged + one open-ended question at the end (answered in the respondent's words).
+OPEN_VERSION_NAME = "v1.1 – open question"
+OPEN_QUESTION = {
+    "text": "What did you use your last loan for?",
+    "type": "open_text",
+    "section": "Your views",
+}
 
 _TRUE_FALSE_DK = [("true", "True"), ("false", "False"), ("dk", "Don't know")]
 _YES_NO = [("yes", "Yes"), ("no", "No")]
@@ -187,6 +196,38 @@ def _seed_survey(db: Session, surveyors: list[User]) -> Survey:
     return survey
 
 
+def _ensure_open_question(db: Session, survey: Survey) -> None:
+    """Publish v2 (latest published questions + the open question) if it isn't there yet.
+
+    Skipped while the survey has a draft, so an admin's unpublished edits are never touched.
+    """
+    db.refresh(survey)  # read the versions as stored, not a cached list
+    if any(v.status == "draft" for v in survey.versions):
+        return
+    latest = [v for v in survey.versions if v.status == "published"][-1]
+    if any(q.text == OPEN_QUESTION["text"] for q in latest.questions):
+        return
+    version = SurveyVersion(
+        survey_id=survey.id,
+        version_number=max(v.version_number for v in survey.versions) + 1,
+        version_name=OPEN_VERSION_NAME,
+        status="published",
+        published_at=datetime.now(UTC),
+    )
+    id_map = _copy_questions(latest.questions, version)
+    version.questions.append(
+        Question(position=len(latest.questions) + 1, required=True, options=[], **OPEN_QUESTION)
+    )
+    db.add(version)
+    db.flush()
+    for old in latest.questions:
+        if old.condition:
+            parent = id_map[old.condition["question_id"]]
+            id_map[old.id].condition = {**old.condition, "question_id": parent.id}
+    db.flush()
+    db.refresh(survey)
+
+
 def seed(db: Session, settings: Settings | None = None) -> None:
     settings = settings or get_settings()
     _get_or_create_user(
@@ -206,7 +247,9 @@ def seed(db: Session, settings: Settings | None = None) -> None:
         for s in SURVEYORS
     ]
     _seed_settings(db, settings)
-    _seed_survey(db, surveyors)
+    survey = _seed_survey(db, surveyors)
+    db.flush()
+    _ensure_open_question(db, survey)
     db.commit()
 
 
@@ -220,7 +263,7 @@ def main(argv: list[str] | None = None) -> None:
     init_db()
     with SessionLocal() as db:
         seed(db)
-        print(f"Seeded admin, {len(SURVEYORS)} surveyors and survey {SURVEY_CODE}.")
+        print(f"Seeded admin, {len(SURVEYORS)} surveyors and survey {SURVEY_CODE} (v2 has Q9).")
         if demo:
             from app.demo_seed import seed_demo_responses
 

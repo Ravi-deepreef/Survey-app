@@ -1,5 +1,8 @@
 """AI interpret: one Gemini call transcribes the spoken answer and maps it to an option.
 
+Open-ended (``open_text``) questions have no options: the transcript itself is the answer,
+``value = {"text": transcript}``.
+
 ``build_prompt`` + ``response_schema`` go to ``GeminiClient.interpret``; ``validate_result``
 never trusts the model: unknown option ids or the wrong number of ids become
 ``value=None, confidence=0, needs_clarification=True``. See PROJECT_CONTEXT §8.
@@ -40,11 +43,38 @@ def _option_line(o: dict, hindi_labels: dict[str, str] | None) -> str:
     return f'- id "{o["id"]}": {label}'
 
 
+HINDI_OPEN_INSTRUCTIONS = """Language: the respondent speaks Hindi (they may mix in English words).
+- Write "transcript" in the language actually spoken: Hindi in Devanagari script, English
+  words in English. Do not translate the transcript.
+- reason stays in English.
+"""
+
+
+def _open_prompt(question: Question, hindi: bool) -> str:
+    language_block = f"\n{HINDI_OPEN_INSTRUCTIONS}" if hindi else ""
+    return f"""You are helping a field surveyor in rural India record a spoken survey answer.
+
+Question type: open_text (an open-ended question, answered in the respondent's own words)
+Question: {question.text}
+{language_block}
+Instructions:
+1. Transcribe the respondent's speech in the audio (English, possibly Indian-accented or mixed
+   with Hindi/Odia words) into "transcript", word for word. Do not summarise or translate.
+2. Set value to {{"text": "<the same transcript>"}}.
+3. If the audio is silent, unclear or off-topic, set value to null and needs_clarification
+   to true.
+4. confidence is a number from 0 to 1 for how sure you are of the transcript.
+5. reason: one short sentence.
+"""
+
+
 def build_prompt(
     question: Question, language: str = "en", hindi_labels: dict[str, str] | None = None
 ) -> str:
     """``language="hi"`` adds Hindi instructions + synonyms; ``hindi_labels`` (option id ->
     cached Hindi label) is shown next to the English label. Mapping still returns option ids."""
+    if question.type == "open_text":
+        return _open_prompt(question, language == "hi")
     multi = question.type == "multi_choice"
     hindi = language == "hi"
     options = "\n".join(
@@ -83,7 +113,9 @@ Instructions:
 
 def response_schema(question: Question) -> dict[str, Any]:
     ids = _option_ids(question)
-    if question.type == "multi_choice":
+    if question.type == "open_text":
+        value_props = {"text": {"type": "string"}}
+    elif question.type == "multi_choice":
         value_props = {
             "option_ids": {"type": "array", "items": {"type": "string", "enum": ids}}
         }
@@ -148,7 +180,13 @@ def _normalise_value(question: Question, raw_value: Any) -> dict | None:
 
 def validate_result(question: Question, raw: dict, *, db: Session) -> dict[str, Any]:
     raw = raw if isinstance(raw, dict) else {}
-    value = _normalise_value(question, raw.get("value"))
+    if question.type == "open_text":
+        # The transcript is the answer; whatever the model put in value is ignored.
+        transcript = str(raw.get("transcript") or "").strip()
+        raw = {**raw, "transcript": transcript, "value": None}
+        value = {"text": transcript} if transcript else None
+    else:
+        value = _normalise_value(question, raw.get("value"))
     confidence = _clamp(raw.get("confidence"))
     needs_clarification = bool(raw.get("needs_clarification", False))
     if value is None:

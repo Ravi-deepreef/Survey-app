@@ -38,9 +38,9 @@ export function newQuestion(tempId: number): Question {
   }
 }
 
-/** Questions a rule on questions[index] may depend on: only earlier ones. */
+/** Questions a rule on questions[index] may depend on: only earlier choice questions. */
 export const earlierQuestions = (questions: Question[], index: number) =>
-  questions.slice(0, index)
+  questions.slice(0, index).filter((q) => q.type !== 'open_text')
 
 /** Remove a question and drop any rule that depended on it. */
 export function removeQuestion(questions: Question[], id: number): Question[] {
@@ -70,6 +70,7 @@ export function validateQuestions(questions: Question[]): string | null {
   for (const [i, q] of questions.entries()) {
     const n = `Q${i + 1}`
     if (!q.text.trim()) return `${n}: add the question text.`
+    if (q.type === 'open_text') continue
     if (q.options.length === 0) return `${n}: add at least one option.`
     if (q.options.some((o) => !o.label.trim())) return `${n}: an option is empty.`
   }

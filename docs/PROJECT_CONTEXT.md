@@ -99,8 +99,11 @@ Auth: username + password returns a **JWT** (Bearer). The admin is seeded from e
 |---|---|---|
 | `single_choice` | Yes / No · True / False / Don't know | `{"option_id": "o1"}` |
 | `multi_choice` (MCQ) | "Who organized… (multiple allowed)" | `{"option_ids": ["o1","o3"]}` |
+| `open_text` (open-ended) | "What did you use your last loan for?" | `{"text": "Seeds and fertilizer"}` |
 
-Later: `text`, `number`, `grid`, "Other (specify)". A grid is entered as consecutive `single_choice` questions. Options are `[{id, label}]`.
+`open_text` has `options: []`, no correct answer, and can't be a condition parent. Text is trimmed, 1–1000 characters. In AI mode the Gemini transcript is the answer. Results list the latest 50 answers (`text_answers`); the CSV cell holds the text.
+
+Later: `number`, `number`, `grid`, "Other (specify)". A grid is entered as consecutive `single_choice` questions. Options are `[{id, label}]`.
 
 ### Conditional (dependent) questions
 ```json
@@ -316,6 +319,11 @@ mobile/.env   EXPO_PUBLIC_API_URL=http://<LAN-IP>:8000/api
 6. ↳ if Q5=Yes: Nature of the loan (multi: Fertilizers, Seeds, Livestock feed, Farm equipment, Any other)
 7. ↳ if Q5=Yes: Amount of the loan (single: < ₹10k, ₹10k–50k, ₹50k–1L, > ₹1L)
 8. ↳ if Q5=Yes: Repayment mode (single: Share in output, Cash, Labour, Any other)
+
+Those 8 are version **v1.0 – initial**. The seed also publishes **v1.1 – open question**: the same 8 plus
+9. What did you use your last loan for? (open_text, section "Your views", asked to everyone)
+
+Re-running `python -m app.seed` on an existing database adds v1.1 if it is missing (it skips while a draft exists). Demo responses (`--demo`) go into v1.0.
 
 ## 16. Priorities for today
 

@@ -34,11 +34,72 @@ def test_seed_creates_active_published_survey(seeded_db):
     assert survey.title == "NABARD – Financial Knowledge (Section XIII)"
     assert survey.status == "active"
     assert survey.intro_script.startswith("Namaste. I am a surveyor")
-    [version] = survey.versions
-    assert version.version_number == 1
-    assert version.version_name == "v1.0 – initial"
-    assert version.status == "published"
-    assert version.published_at is not None
+    v1, v2 = survey.versions
+    assert v1.version_number == 1
+    assert v1.version_name == "v1.0 – initial"
+    assert v1.status == "published"
+    assert v1.published_at is not None
+    assert len(v1.questions) == 8
+    assert v2.version_number == 2
+    assert v2.version_name == "v1.1 – open question"
+    assert v2.status == "published"
+
+
+def test_seed_v2_adds_one_open_question_at_the_end(seeded_db):
+    survey = seeded_db.scalar(select(Survey).where(Survey.code == "SRV-NAB1"))
+    v1, v2 = survey.versions
+    assert len(v2.questions) == 9
+    fields = ("position", "text", "type", "required", "options", "section", "correct_option_id")
+    for old, new in zip(v1.questions, v2.questions[:8], strict=True):
+        assert [getattr(new, f) for f in fields] == [getattr(old, f) for f in fields]
+    # Conditions point at the same positions, remapped to v2's question ids.
+    old_pos = {q.id: q.position for q in v1.questions}
+    new_pos = {q.id: q.position for q in v2.questions}
+    for old, new in zip(v1.questions, v2.questions[:8], strict=True):
+        if old.condition is None:
+            assert new.condition is None
+        else:
+            assert new_pos[new.condition["question_id"]] == old_pos[old.condition["question_id"]]
+            assert new.condition["option_id"] == old.condition["option_id"]
+    q9 = v2.questions[8]
+    assert q9.position == 9
+    assert q9.text == "What did you use your last loan for?"
+    assert q9.type == "open_text"
+    assert q9.options == []
+    assert q9.required is True
+    assert q9.condition is None
+    assert q9.correct_option_id is None
+    assert q9.section == "Your views"
+
+
+def test_seed_adds_open_question_to_an_existing_database(seeded_db, settings):
+    # The demo server keeps its database across redeploys and only has v1: re-seeding adds v2
+    # and leaves v1 (and its responses) alone.
+    survey = seeded_db.scalar(select(Survey).where(Survey.code == "SRV-NAB1"))
+    v2 = survey.versions[1]
+    survey.versions.remove(v2)
+    seeded_db.commit()
+    assert [v.version_number for v in survey.versions] == [1]
+
+    seed(seeded_db, settings)
+
+    seeded_db.refresh(survey)
+    assert [v.version_number for v in survey.versions] == [1, 2]
+    assert survey.versions[1].questions[-1].type == "open_text"
+    assert survey.status == "active"
+
+
+def test_seed_does_not_add_a_version_while_a_draft_exists(seeded_db, settings):
+    survey = seeded_db.scalar(select(Survey).where(Survey.code == "SRV-NAB1"))
+    survey.versions.remove(survey.versions[1])
+    seeded_db.commit()
+    seeded_db.add(SurveyVersion(survey_id=survey.id, version_number=2, status="draft"))
+    seeded_db.commit()
+
+    seed(seeded_db, settings)
+
+    seeded_db.refresh(survey)
+    assert [(v.version_number, v.status) for v in survey.versions] == [(1, "published"), (2, "draft")]
 
 
 def test_seed_questions_sections_conditions(seeded_db):
@@ -106,4 +167,5 @@ def test_seed_is_idempotent(seeded_db, settings):
     seed(seeded_db, settings)
     after = {m: _count(seeded_db, m) for m in before}
     assert before == after
-    assert before[Question] == 8
+    assert before[Question] == 8 + 9
+    assert before[SurveyVersion] == 2

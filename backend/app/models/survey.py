@@ -19,7 +19,8 @@ from app.models.user import User, survey_assignments
 
 SURVEY_STATUSES = ("draft", "active", "closed")
 VERSION_STATUSES = ("draft", "published")
-QUESTION_TYPES = ("single_choice", "multi_choice")
+QUESTION_TYPES = ("single_choice", "multi_choice", "open_text")
+CHOICE_TYPES = ("single_choice", "multi_choice")
 CONDITION_OPERATORS = ("equals", "includes")
 
 
@@ -69,9 +70,9 @@ class SurveyVersion(Base):
 
 
 class Question(Base):
-    """An MCQ question.
+    """A survey question: single/multi choice, or ``open_text`` (free-text answer, no options).
 
-    ``options`` is ``[{id, label}]``; ``condition`` is
+    ``options`` is ``[{id, label}]`` (``[]`` for open_text); ``condition`` is
     ``{question_id, operator: equals|includes, option_id}`` or ``None``.
     """
 

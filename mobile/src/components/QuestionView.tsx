@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useI18n } from '../i18n';
 import { selectedIds } from '../logic/visibility';
@@ -26,7 +26,7 @@ type Props = {
   aiSlot?: ReactNode;
 };
 
-/** M04 (multi) / M05 (single): exactly one question on screen. */
+/** M04 (multi) / M05 (single) / open text: exactly one question on screen. */
 export function QuestionView({
   question: q,
   index,
@@ -47,8 +47,22 @@ export function QuestionView({
   const { t } = useI18n();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const multi = q.type === 'multi_choice';
+  const open = q.type === 'open_text';
   const chosen = selectedIds(value);
   const total = questions.length;
+  const savedText = value && 'text' in value ? value.text : '';
+  // Open text: typed into a draft, saved (trimmed; empty = no answer) on blur or when leaving the question.
+  const [draft, setDraft] = useState(savedText);
+  useEffect(() => setDraft(savedText), [q.id, savedText]);
+  const commit = () => {
+    if (!open) return;
+    const text = draft.trim();
+    if (text !== savedText) onChange(text ? { text } : null);
+  };
+  const leave = (go: () => void) => () => {
+    commit();
+    go();
+  };
 
   const toggle = (optionId: string) => {
     if (!multi) return onChange({ option_id: optionId });
@@ -60,7 +74,7 @@ export function QuestionView({
     <View style={{ flex: 1 }}>
       {/* Header: menu + progress */}
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('question.openList')} onPress={onOpenDrawer} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('question.openList')} onPress={leave(onOpenDrawer)} hitSlop={12}>
           <Text style={styles.menu}>☰</Text>
         </Pressable>
         <View style={styles.progressWrap}>
@@ -75,7 +89,7 @@ export function QuestionView({
           accessibilityRole="switch"
           accessibilityLabel={t('question.aiMode')}
           accessibilityState={{ checked: aiOn }}
-          onPress={onToggleAi}
+          onPress={leave(onToggleAi)}
           style={[styles.aiToggle, aiOn && styles.aiToggleOn]}
         >
           <Text style={[styles.aiText, aiOn && { color: colors.onPrimary }]}>AI</Text>
@@ -101,7 +115,22 @@ export function QuestionView({
             {q.text}
           </Text>
           {q.help_text && <Text style={styles.help}>{q.help_text}</Text>}
-          <Text style={styles.help}>{multi ? t('question.selectAll') : t('question.selectOne')}</Text>
+          {!open && <Text style={styles.help}>{multi ? t('question.selectAll') : t('question.selectOne')}</Text>}
+
+          {open && (
+            <TextInput
+              accessibilityLabel={t('question.answerInput')}
+              placeholder={t('question.typeAnswer')}
+              placeholderTextColor={colors.placeholder}
+              value={draft}
+              onChangeText={setDraft}
+              onBlur={commit}
+              multiline
+              maxLength={1000}
+              textAlignVertical="top"
+              style={styles.textInput}
+            />
+          )}
 
           <View style={{ gap: spacing.md, marginTop: spacing.lg }}>
             {q.options.map((o) => {
@@ -138,12 +167,12 @@ export function QuestionView({
           accessibilityLabel={t('question.previous')}
           accessibilityState={{ disabled: !canGoBack }}
           disabled={!canGoBack}
-          onPress={onPrev}
+          onPress={leave(onPrev)}
           style={[ui.secondaryBtn, !canGoBack && { opacity: 0.5 }]}
         >
           <Text style={ui.secondaryText}>{t('question.previousBtn')}</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('question.next')} onPress={onNext} style={ui.primaryBtn}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('question.next')} onPress={leave(onNext)} style={ui.primaryBtn}>
           <Text style={ui.primaryText}>{t('question.nextBtn')}</Text>
         </Pressable>
       </View>
@@ -187,6 +216,18 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' },
   markOn: { borderColor: colors.primary, backgroundColor: colors.primary },
   tick: { color: colors.onPrimary, fontSize: 12, fontFamily: fonts.bold },
+  textInput: {
+    minHeight: 120,
+    marginTop: spacing.lg,
+    padding: spacing.lg,
+    borderRadius: radius.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    fontFamily: fonts.regular,
+    fontSize: fontSizes.lg,
+    color: colors.text,
+  },
   optionText: { flex: 1, fontFamily: fonts.medium, fontSize: fontSizes.lg, color: colors.text },
   count: { fontFamily: fonts.medium, fontSize: fontSizes.base, color: colors.primaryText, textAlign: 'center', marginTop: spacing.lg },
   aiToggle: {

@@ -268,6 +268,10 @@ def _validate_questions(version: SurveyVersion, items: list[QuestionIn]) -> None
                 raise _err(422, f"{label}: id 0 is not allowed")
             if q.id in seen:
                 raise _err(422, f"{label}: duplicate question id {q.id}")
+        if q.type == "open_text" and q.options:
+            raise _err(422, f"{label}: an open-ended question cannot have options")
+        if q.type != "open_text" and not q.options:
+            raise _err(422, f"{label}: add at least one option")
         option_ids = [o.id for o in q.options]
         if len(set(option_ids)) != len(option_ids):
             raise _err(422, f"{label}: option ids must be unique")
@@ -277,6 +281,8 @@ def _validate_questions(version: SurveyVersion, items: list[QuestionIn]) -> None
             parent = seen.get(q.condition.question_id)
             if parent is None:
                 raise _err(422, f"{label}: condition must reference an earlier question")
+            if parent.type == "open_text":
+                raise _err(422, f"{label}: an open-ended question cannot be a condition parent")
             if q.condition.option_id not in {o.id for o in parent.options}:
                 raise _err(
                     422, f"{label}: condition option '{q.condition.option_id}' is not on the parent"

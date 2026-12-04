@@ -38,16 +38,24 @@ export function PhonePreview({ questions, index }: { questions: Question[]; inde
                 </p>
               )}
               <p className="mt-2 font-semibold">{q.text || 'Untitled question'}</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {q.type === 'multi_choice' ? 'Select all that apply' : 'Select one'}
-              </p>
-              <ul className="mt-3 space-y-2">
-                {q.options.map((o) => (
-                  <li key={o.id} className="rounded-xl border px-3 py-2 text-sm">
-                    {o.label}
-                  </li>
-                ))}
-              </ul>
+              {q.type === 'open_text' ? (
+                <div className="mt-3 min-h-20 rounded-xl border px-3 py-2 text-sm text-muted-foreground">
+                  Answer will be typed or spoken
+                </div>
+              ) : (
+                <>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {q.type === 'multi_choice' ? 'Select all that apply' : 'Select one'}
+                  </p>
+                  <ul className="mt-3 space-y-2">
+                    {q.options.map((o) => (
+                      <li key={o.id} className="rounded-xl border px-3 py-2 text-sm">
+                        {o.label}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </>
           ) : (
             <p className="text-sm text-muted-foreground">Add a question to preview it.</p>

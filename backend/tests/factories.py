@@ -99,7 +99,7 @@ def make_question(
             position=position,
             text=text or f"Question {position}?",
             type=type,
-            options=options or [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}],
+            options=[{"id": "a", "label": "A"}, {"id": "b", "label": "B"}] if options is None else options,
             **fields,
         ),
     )

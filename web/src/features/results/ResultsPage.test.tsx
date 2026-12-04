@@ -48,6 +48,10 @@ describe('ResultsPage (W05)', () => {
     expect(screen.getAllByText(/Multiple answers allowed/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Correct: True/).length).toBe(2)
 
+    const open = screen.getByRole('article', { name: 'Q9' })
+    expect(within(open).getByText('2 answers')).toBeInTheDocument()
+    expect(within(open).getByText('Training on mobile banking')).toBeInTheDocument()
+
     expect(screen.getByRole('link', { name: /AI Analysis/ })).toHaveAttribute(
       'href',
       '/results/1/analysis',

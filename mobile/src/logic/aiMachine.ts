@@ -4,7 +4,7 @@
 export const CONFIDENCE_THRESHOLD = 0.7;
 export const MAX_ATTEMPTS = 2;
 
-export type AnswerValue = { option_id: string } | { option_ids: string[] };
+export type AnswerValue = { option_id: string } | { option_ids: string[] } | { text: string };
 export type AnswerSource = 'manual' | 'ai' | 'ai_confirmed';
 
 /** Body of POST /api/ai/interpret (§8.2). */

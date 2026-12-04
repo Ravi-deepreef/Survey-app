@@ -4,7 +4,7 @@ export type Question = {
   id: number;
   position: number;
   text: string;
-  type: 'single_choice' | 'multi_choice';
+  type: 'single_choice' | 'multi_choice' | 'open_text';
   required: boolean;
   options: { id: string; label: string }[];
   condition: { question_id: number; operator: 'equals' | 'includes'; option_id: string } | null;
@@ -43,7 +43,7 @@ export function setCurrentSurvey(survey: LoadedSurvey | null) {
 
 // ---- The response being filled (M3) ----
 
-export type AnswerValue = { option_id: string } | { option_ids: string[] };
+export type AnswerValue = { option_id: string } | { option_ids: string[] } | { text: string };
 
 /** POST /responses body (the fields the app uses). */
 export type StartedResponse = {

@@ -7,7 +7,7 @@ import {
 } from 'expo-audio';
 import * as Speech from 'expo-speech';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { api } from '../api/client';
 import { translate, useI18n, type Lang } from '../i18n';
@@ -87,6 +87,8 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
   const [recStoppedAt, setRecStoppedAt] = useState<number | null>(null);
   // One-time hint when the phone has no voice for the language (speech still falls back).
   const [voiceHint, setVoiceHint] = useState(false);
+  // Open-ended question: no options to read, show or pick; the answer is the spoken text.
+  const open = q.type === 'open_text';
 
   useEffect(() => {
     let alive = true;
@@ -160,10 +162,12 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
     if (state.status === 'manual') onManual();
   }, [state.status, onAdvance, onManual]);
 
-  // CONFIRM: pre-fill the AI's best guess.
+  // CONFIRM: pre-fill the AI's best guess (open text: else the last transcript, to edit).
   useEffect(() => {
-    if (state.status === 'confirm') setPicked(state.bestGuess?.value ?? null);
-  }, [state.status, state.bestGuess]);
+    if (state.status !== 'confirm') return;
+    const heardText = state.last?.transcript;
+    setPicked(state.bestGuess?.value ?? (open && heardText ? { text: heardText } : null));
+  }, [state.status, state.bestGuess, state.last, open]);
 
   async function stop() {
     if (stopping.current) return;
@@ -230,6 +234,9 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
     // ---------- M11 · surveyor confirmation ----------
     if (state.status === 'confirm') {
       const chosen = selectedIds(picked ?? undefined);
+      const pickedText = picked && 'text' in picked ? picked.text : '';
+      // Open text: confirm the trimmed text; empty = nothing to confirm.
+      const confirmValue = open ? (pickedText.trim() ? { text: pickedText.trim() } : null) : picked;
       const guess = state.bestGuess;
       const conf = guess
         ? { label: confidenceLabel(guess.confidence, state.threshold, lang), low: guess.confidence < state.threshold }
@@ -295,16 +302,30 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
 
               <View style={[s.rowBetween, { marginTop: 16 }]}>
                 <Text style={s.guessLabel}>{t('ai.confirm.bestGuess')}</Text>
-                <Text style={s.tapHint}>{t('ai.confirm.tapToChange')}</Text>
+                <Text style={s.tapHint}>{t(open ? 'ai.confirm.editToChange' : 'ai.confirm.tapToChange')}</Text>
               </View>
               <View style={{ marginTop: 8 }}>
-                <PickOptions
-                  question={q}
-                  chosen={chosen}
-                  guess={selectedIds(guess?.value ?? undefined)}
-                  confidence={conf}
-                  onPick={pick}
-                />
+                {open ? (
+                  <TextInput
+                    accessibilityLabel={t('ai.answerInput')}
+                    placeholder={t('ai.typeAnswer')}
+                    placeholderTextColor={colors.placeholder}
+                    value={pickedText}
+                    onChangeText={(text) => setPicked({ text })}
+                    multiline
+                    maxLength={1000}
+                    textAlignVertical="top"
+                    style={s.textInput}
+                  />
+                ) : (
+                  <PickOptions
+                    question={q}
+                    chosen={chosen}
+                    guess={selectedIds(guess?.value ?? undefined)}
+                    confidence={conf}
+                    onPick={pick}
+                  />
+                )}
               </View>
 
               <View style={s.sheetActions}>
@@ -320,10 +341,10 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={t('ai.confirm.confirmNext')}
-                  accessibilityState={{ disabled: !picked }}
-                  disabled={!picked}
-                  onPress={() => picked && dispatch({ type: 'CONFIRM', value: picked })}
-                  style={[s.primaryBtn, { flex: 1.4 }, !picked && { opacity: 0.5 }]}
+                  accessibilityState={{ disabled: !confirmValue }}
+                  disabled={!confirmValue}
+                  onPress={() => confirmValue && dispatch({ type: 'CONFIRM', value: confirmValue })}
+                  style={[s.primaryBtn, { flex: 1.4 }, !confirmValue && { opacity: 0.5 }]}
                 >
                   <Text style={s.primaryText}>{t('ai.confirm.confirmNext')}</Text>
                   <Feather name="chevron-right" size={20} color={colors.onPrimary} />
@@ -363,7 +384,9 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
                     <Text style={{ color: ai.greenText }}>{answerLabel(q, a.value)}</Text>
                     {gotAfter}
                   </Text>
-                  {a.transcript ? <Text style={s.gotQuote}>“{a.transcript}”</Text> : null}
+                  {a.transcript && !(open && answerLabel(q, a.value) === a.transcript) ? (
+                    <Text style={s.gotQuote}>“{a.transcript}”</Text>
+                  ) : null}
                   <Text style={s.gotMeta}>
                     {a.source === 'ai_confirmed'
                       ? t('ai.confirmedBySurveyor')
@@ -374,9 +397,11 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
             </FadeIn>
             <Text style={[s.qLabel, { marginTop: 24 }]}>{qLabel}</Text>
             <Text style={s.qMid}>{q.text}</Text>
-            <View style={{ marginTop: 20 }}>
-              <ResultOptions question={q} chosen={selectedIds(a.value)} confidence={conf} />
-            </View>
+            {!open && (
+              <View style={{ marginTop: 20 }}>
+                <ResultOptions question={q} chosen={selectedIds(a.value)} confidence={conf} />
+              </View>
+            )}
           </ScrollView>
 
           <View style={s.footerCol}>
@@ -446,12 +471,16 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
               <SoundWave size="mini" />
             </View>
 
-            <View style={[s.rowBetween, { marginTop: 20, marginBottom: 8 }]}>
-              <Text style={s.optionsHint}>{t('ai.reask.optionsHint')}</Text>
-            </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={t('ai.reask.optionsA11y')} onPress={toManual}>
-              <MutedOptions options={q.options} dashed={false} />
-            </Pressable>
+            {!open && (
+              <>
+                <View style={[s.rowBetween, { marginTop: 20, marginBottom: 8 }]}>
+                  <Text style={s.optionsHint}>{t('ai.reask.optionsHint')}</Text>
+                </View>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('ai.reask.optionsA11y')} onPress={toManual}>
+                  <MutedOptions options={q.options} dashed={false} />
+                </Pressable>
+              </>
+            )}
             <View style={{ alignItems: 'flex-end', marginTop: 8 }}>{skipQuestion}</View>
           </ScrollView>
 
@@ -510,9 +539,11 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
               )}
             </View>
 
-            <View style={{ marginTop: 16 }}>
-              <MutedOptions options={q.options} grid />
-            </View>
+            {!open && (
+              <View style={{ marginTop: 16 }}>
+                <MutedOptions options={q.options} grid />
+              </View>
+            )}
           </ScrollView>
 
           <View style={s.footer}>
@@ -557,11 +588,15 @@ export function AiQuestion({ question: q, threshold, onSave, onClear, onAdvance,
               {t('ai.noHindiVoice')}
             </Text>
           )}
-          <View style={[s.rowBetween, { marginTop: 24, marginBottom: 8 }]}>
-            <Text style={s.optionsHead}>{t('ai.options')}</Text>
-            <Text style={s.optionsNext}>{t('ai.readAloudNext')}</Text>
-          </View>
-          <MutedOptions options={q.options} />
+          {!open && (
+            <>
+              <View style={[s.rowBetween, { marginTop: 24, marginBottom: 8 }]}>
+                <Text style={s.optionsHead}>{t('ai.options')}</Text>
+                <Text style={s.optionsNext}>{t('ai.readAloudNext')}</Text>
+              </View>
+              <MutedOptions options={q.options} />
+            </>
+          )}
         </ScrollView>
 
         <View style={s.footer}>
@@ -959,6 +994,18 @@ const makeStyles = (colors: Colors, ai: AiColors) =>
     attemptLabel: { fontFamily: fonts.semibold, fontSize: 12, lineHeight: 16, color: colors.muted },
     attemptText: { marginTop: 4, fontFamily: fonts.regular, fontSize: 15, lineHeight: 22, color: colors.text },
     guessLabel: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.textSecondary },
+    textInput: {
+      minHeight: 110,
+      padding: 14,
+      borderRadius: 14,
+      borderWidth: 1.5,
+      borderColor: colors.primary,
+      backgroundColor: colors.surface,
+      fontFamily: fonts.medium,
+      fontSize: 17,
+      lineHeight: 24,
+      color: colors.text,
+    },
     tapHint: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
     sheetActions: { marginTop: 16, flexDirection: 'row', gap: 12 },
     markedRow: { marginTop: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },

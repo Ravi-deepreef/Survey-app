@@ -51,6 +51,7 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 
 - `python -m app.seed` (without `--demo`) seeds only the users and the survey. Use a fresh `survey.db` before `--demo`, because it adds its 50 responses on top of any existing ones.
 - `--host 0.0.0.0` is required so the phone can reach the API over Wi-Fi.
+- **Existing database (e.g. the demo server after a redeploy):** run `python -m app.seed` once (no `--demo`) to add any missing demo users and publish SRV-NAB1 **v1.1** with the open-ended Q9. It keeps all existing data. Restarting the backend upgrades an old database so it accepts open-ended questions.
 
 ### 2. Web admin (http://localhost:5173)
 
